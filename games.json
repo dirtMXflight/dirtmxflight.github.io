@@ -1,0 +1,43 @@
+{
+  "_readme": "The Launch Pad game list. Adding a game = add one entry here + one picture in img/ (see ADDING-A-GAME.md). Order here is the order on the page.",
+  "games": [
+    {
+      "id": "sky-spangled",
+      "name": "Sky Spangled",
+      "tagline": "Fly a red, white and blue race plane through canyon gates, harbor pylons and farm fields.",
+      "link": "/sky-spangled/",
+      "picture": "img/sky-spangled.jpg",
+      "pictureWebp": "img/sky-spangled.webp",
+      "pictureAlt": "A blue race plane with star wings flies low over a river between orange canyon walls, toward a striped race gate.",
+      "colors": { "accent": "#e0353d", "dark": "#13265a", "glow": "#3a78e0" },
+      "status": "live",
+      "verb": "Fly",
+      "leaders": {
+        "title": "Top pilots",
+        "mapId": "canyon",
+        "mapName": "Sunset Canyon",
+        "speed": "Regular",
+        "collections": ["t_canyon_regular_keys", "t_canyon_regular_touch"]
+      }
+    },
+    {
+      "id": "dust-devil-mx",
+      "name": "Dust Devil MX",
+      "tagline": "Ride bikes, quads and buggies over dirt jumps, stadium whoops and city streets.",
+      "link": "/dust-devil-mx/",
+      "picture": "img/dust-devil-mx.jpg",
+      "pictureWebp": "img/dust-devil-mx.webp",
+      "pictureAlt": "A rider in an orange helmet races a dirt bike down a brown dirt track past pine trees and a cheering crowd.",
+      "colors": { "accent": "#ff6a1a", "dark": "#3a2614", "glow": "#f2c230" },
+      "status": "live",
+      "verb": "Ride",
+      "leaders": {
+        "title": "Top riders",
+        "mapId": "pine",
+        "mapName": "Pine Ridge",
+        "speed": "Regular",
+        "collections": ["dd_pine_regular_keys", "dd_pine_regular_touch"]
+      }
+    }
+  ]
+}
