@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Launch Pad: dirtMXflight Arcade</title>
+<meta name="description" content="Pick a game, race your friends and beat the leader. Free browser games: Sky Spangled air racing and Dust Devil MX dirt bikes.">
+<meta name="theme-color" content="#0e1c40">
+<link rel="canonical" href="https://dirtmxflight.github.io/">
+<!-- Link previews (Open Graph for iMessage, Android, Facebook, Discord; Twitter card for X) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dirtMXflight Arcade">
+<meta property="og:title" content="Launch Pad: race me!">
+<meta property="og:description" content="Fly Sky Spangled or ride Dust Devil MX, then try to beat the leader. Free, right in your browser.">
+<meta property="og:url" content="https://dirtmxflight.github.io/">
+<meta property="og:image" content="https://dirtmxflight.github.io/img/preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Launch Pad: screenshots of a race plane in a canyon and a dirt bike on a track, with the Launch Pad name.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Launch Pad: race me!">
+<meta name="twitter:description" content="Fly Sky Spangled or ride Dust Devil MX, then try to beat the leader. Free, right in your browser.">
+<meta name="twitter:image" content="https://dirtmxflight.github.io/img/preview.jpg">
+<meta name="twitter:image:alt" content="Launch Pad: screenshots of a race plane in a canyon and a dirt bike on a track, with the Launch Pad name.">
+<!-- App icon for "Add to Home Screen" -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Launch Pad">
+<link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="games.json" as="fetch" crossorigin>
+<style>
+/* =====================================================================
+   Launch Pad: the dirtMXflight game picker.
+   Theme copied from Sky Spangled's style.css (navy cards with stripe trim,
+   flag-red .go buttons, gold focus rings, Anton display type and Barlow
+   Semi Condensed body type). Each game card takes its own accent colors
+   from games.json.
+   ===================================================================== */
+@font-face{font-family:'Anton';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/anton.woff2) format('woff2')}
+@font-face{font-family:'Barlow Semi Condensed';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-sc-500.woff2) format('woff2')}
+@font-face{font-family:'Barlow Semi Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-sc-600.woff2) format('woff2')}
+@font-face{font-family:'Barlow Semi Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-sc-700.woff2) format('woff2')}
+:root{
+  --ink:#0a1530;          /* darkest navy, text on light buttons */
+  --navy:#13265a;
+  --panel:rgba(10,22,52,.78);
+  --line:rgba(255,255,255,.18);
+  --text:#f7f8fc;
+  --muted:#b8c3dd;
+  --accent:#e0353d;       /* flag red */
+  --gold:#f2c230;
+  --blue:#3a78e0;
+  --opt:#16295a;
+  --opt-h:#1d3470;
+  --card:#0e1c40;
+  --display:"Anton",Impact,"Arial Narrow",sans-serif;
+  --body:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  --stripes:repeating-linear-gradient(90deg,var(--accent) 0 14px,#fff 14px 28px);
+  --pad-l:max(16px,env(safe-area-inset-left,0px));
+  --pad-r:max(16px,env(safe-area-inset-right,0px));
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:#091331;color:var(--text);font-family:var(--body);font-weight:500;font-size:18px;line-height:1.4;overflow-x:hidden}
+a{color:inherit}
+img{max-width:100%;display:block}
+.wrap{width:min(1120px,100%);margin:0 auto;padding-left:var(--pad-l);padding-right:var(--pad-r)}
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip{position:absolute;left:12px;top:-80px;z-index:9;background:var(--gold);color:var(--ink);font-weight:700;padding:10px 14px}
+.skip:focus{top:calc(env(safe-area-inset-top,0px) + 10px)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+
+/* ---------- buttons (Sky Spangled's .go and .go.ghost) ---------- */
+.go{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;font:400 24px var(--display);letter-spacing:.06em;text-transform:uppercase;
+  background:var(--btn,var(--accent));color:var(--btn-text,#fff);border:0;padding:10px 24px;cursor:pointer;text-decoration:none;touch-action:manipulation;
+  transition:transform .15s ease,filter .15s ease}
+.go:hover{filter:brightness(1.08)}
+.go:active{transform:translateY(1px) scale(.98)}
+.go.ghost{background:transparent;border:1px solid var(--line);color:var(--text);font-size:20px}
+.go.ghost:hover{background:rgba(255,255,255,.06)}
+.go.gold{background:var(--gold);color:var(--ink)}
+.go svg{width:22px;height:22px;flex:none}
+
+/* ---------- hero ---------- */
+.hero{position:relative;overflow:hidden;background:
+  radial-gradient(120% 90% at 50% 0%,#1d3a86 0%,#13265a 45%,#091331 100%);
+  padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:40px;isolation:isolate}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--stripes)}
+.sky{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.sky i{position:absolute;color:#fff;font-style:normal;opacity:.55;animation:twinkle 3.2s ease-in-out infinite}
+.sky i:nth-child(3n){color:var(--gold)}
+@keyframes twinkle{0%,100%{opacity:.15;transform:scale(.8)}50%{opacity:.6;transform:scale(1.1)}}
+.brand{font:700 14px var(--body);letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.hero h1{font:400 clamp(58px,15vw,148px)/.9 var(--display);margin:0;letter-spacing:.01em;text-transform:uppercase;text-shadow:0 4px 0 rgba(0,0,0,.35)}
+.hero h1 span{color:var(--accent)}
+.hero h1 .star{display:inline-block;color:var(--gold);font-size:.55em;vertical-align:.3em;margin:0 .08em;animation:spin 6s ease-in-out infinite}
+@keyframes spin{0%,70%,100%{transform:rotate(0)}85%{transform:rotate(144deg)}}
+.hero .lede{font-size:clamp(19px,4.4vw,26px);font-weight:600;max-width:34ch;margin:14px 0 22px;color:#e6ebf7}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px}
+.rocket{position:absolute;right:max(4vw,16px);top:calc(env(safe-area-inset-top,0px) + 26px);width:clamp(70px,16vw,150px);z-index:-1;opacity:.95;animation:hover 4s ease-in-out infinite}
+
+.rocket .flame{transform-origin:60px 104px;animation:flame .25s ease-in-out infinite alternate}
+@keyframes flame{to{transform:scaleY(1.3)}}
+@keyframes hover{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-10px) rotate(-4deg)}}
+
+/* welcome-back panel (shown only when a game already saved a pilot on this device) */
+.welcome{position:relative;margin:0 0 22px;background:var(--panel);border:1px solid var(--line);padding:14px 16px 12px;max-width:640px}
+.welcome::before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:3px;background:var(--stripes)}
+.welcome h2{font:400 clamp(24px,6vw,34px)/1.05 var(--display);margin:0 0 6px;text-transform:uppercase;letter-spacing:.02em}
+.welcome h2 b{font-weight:400;color:var(--gold)}
+.welcome p{margin:0 0 8px;color:var(--muted);font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.chips li{font:700 13px var(--body);letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;background:var(--opt);border:1px solid var(--line)}
+.chips li.pub{border-color:var(--blue)}
+
+/* ---------- sections ---------- */
+main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 20px)}
+.sec{padding-top:36px}
+.sec > h2{font:400 clamp(34px,8vw,52px)/1 var(--display);text-transform:uppercase;margin:0 0 18px;letter-spacing:.02em}
+.sec > h2 span{color:var(--accent)}
+
+/* ---------- game cards ---------- */
+.games{display:grid;grid-template-columns:1fr;gap:26px;list-style:none;margin:0;padding:0}
+@media (min-width:760px){.games{grid-template-columns:1fr 1fr}}
+.game{--g-accent:var(--accent);--g-dark:var(--card);--g-glow:var(--blue);
+  position:relative;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--g-dark) 0%,var(--card) 70%);border:1px solid var(--line);
+  box-shadow:0 10px 0 rgba(0,0,0,.25);transition:transform .25s ease,box-shadow .25s ease}
+.game::before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:7px;z-index:2;
+  background:repeating-linear-gradient(90deg,var(--g-accent) 0 14px,#fff 14px 28px)}
+.game:hover{transform:translateY(-4px) rotate(-.4deg);box-shadow:0 16px 0 rgba(0,0,0,.28),0 0 0 2px var(--g-accent)}
+.shot{position:relative;aspect-ratio:16/9;overflow:hidden;background:#000;margin-top:6px}
+.shot img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s ease}
+.game:hover .shot img{transform:scale(1.05)}
+.badge{position:absolute;left:10px;bottom:10px;font:700 13px var(--body);letter-spacing:.16em;text-transform:uppercase;padding:4px 10px;background:var(--g-accent);color:var(--btn-text,#fff)}
+.badge.live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:7px;vertical-align:1px;animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.gbody{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14px;flex:1}
+.gbody h3{font:400 clamp(34px,8vw,48px)/1 var(--display);margin:0;text-transform:uppercase;letter-spacing:.02em}
+.gbody .tag{margin:0;color:var(--muted)}
+.game .go.play{--btn:var(--g-accent);width:100%;font-size:28px;min-height:56px}
+.game .go.play svg{transition:transform .2s ease}
+.game .go.play:hover svg{transform:translateX(4px)}
+
+/* top pilots strip */
+.leaders{background:rgba(0,0,0,.22);border:1px solid var(--line);padding:12px 14px 14px}
+.leaders h4{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;margin:0 0 8px;font:400 22px/1.1 var(--display);text-transform:uppercase;letter-spacing:.04em}
+.leaders h4 small{font:700 13px var(--body);letter-spacing:.12em;color:var(--muted)}
+.leaders ol{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px}
+.leaders li{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;padding:6px 8px;background:var(--opt);min-height:40px}
+.leaders li.me{outline:2px solid var(--gold);outline-offset:-2px}
+.leaders .rk{font:400 22px/1 var(--display);text-align:center}
+.leaders li:nth-child(1) .rk{color:var(--gold)}
+.leaders li:nth-child(2) .rk{color:#d9dee9}
+.leaders li:nth-child(3) .rk{color:#e09a5b}
+.leaders .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.leaders .nm em{font-style:normal;font-weight:600;color:var(--gold);margin-left:6px;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+.leaders .tm{font:400 20px/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.leaders .note{margin:0 0 10px;color:var(--muted);font-size:16px}
+.leaders .go.ghost{width:100%;font-size:20px;border-color:var(--g-accent)}
+.skel{height:40px;background:linear-gradient(90deg,var(--opt) 0%,var(--opt-h) 50%,var(--opt) 100%);background-size:200% 100%;animation:shimmer 1.2s linear infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+
+/* coming-soon card */
+.game.soon{border-style:dashed;justify-content:center}
+.game.soon .shot{display:grid;place-items:center;background:repeating-linear-gradient(135deg,#0e1c40 0 22px,#13265a 22px 44px)}
+.game.soon .shot span{font:400 clamp(70px,18vw,120px)/1 var(--display);color:var(--gold);animation:bob 2.4s ease-in-out infinite}
+/* on two columns, a lone coming-soon card spans the row as a short banner */
+@media (min-width:760px){.games > .soon:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;align-items:stretch}
+  .games > .soon:last-child:nth-child(odd) .shot{aspect-ratio:auto;width:34%;margin-top:7px}
+  .games > .soon:last-child:nth-child(odd) .gbody{justify-content:center}}
+@keyframes bob{50%{transform:translateY(-8px) rotate(6deg)}}
+
+/* ---------- reveal on scroll ---------- */
+.reveal{opacity:0;transform:translateY(26px) scale(.98);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.9,.3,1.2)}
+.reveal.in{opacity:1;transform:none}
+
+/* ---------- share ---------- */
+.share{position:relative;background:var(--card);border:1px solid var(--line);padding:22px 18px;text-align:center;overflow:hidden}
+.share::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:var(--stripes)}
+.share h2{font:400 clamp(34px,8vw,52px)/1 var(--display);text-transform:uppercase;margin:6px 0 8px}
+.share p{margin:0 auto 16px;color:var(--muted);max-width:42ch}
+.share .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.share .go{min-width:min(100%,260px)}
+.share .go.big{font-size:30px;min-height:62px;padding:12px 30px}
+.status{min-height:1.4em;margin:12px 0 0;color:var(--gold);font-weight:700}
+
+/* ---------- footer ---------- */
+footer{margin-top:40px;padding:22px 0 calc(env(safe-area-inset-bottom,0px) + 24px);border-top:1px solid var(--line);color:var(--muted);font-size:16px}
+footer h2{font:400 22px var(--display);text-transform:uppercase;letter-spacing:.04em;color:var(--text);margin:0 0 6px}
+footer p{margin:0 0 10px;max-width:70ch}
+
+/* ---------- phones ---------- */
+@media (max-width:600px){.rocket{display:none}}
+@media (max-width:480px){
+  body{font-size:17px}
+  .hero{padding-bottom:30px}
+  .hero .cta .go{flex:1 1 100%}
+  .gbody{padding:14px 14px 18px}
+}
+/* short landscape phones: keep the hero compact so the first card peeks in */
+@media (max-height:500px) and (orientation:landscape){
+  .hero{padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-bottom:24px}
+  .hero h1{font-size:clamp(48px,11vh,90px)}
+  .hero .lede{margin:8px 0 12px}
+  .rocket{width:80px}
+}
+
+/* respect reduce-motion: no animation, no movement */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  .reveal{opacity:1;transform:none}
+  .game:hover{transform:none}
+  .game:hover .shot img{transform:none}
+}
+</style>
+<script src="online-config.js" defer></script>
+<script src="launchpad.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#games">Skip to the games</a>
+<header class="hero">
+  <div class="sky" id="sky" aria-hidden="true"></div>
+  <svg class="rocket" viewBox="0 0 120 160" aria-hidden="true" focusable="false">
+    <path d="M60 6c22 18 32 46 30 82H30C28 52 38 24 60 6z" fill="#f7f8fc"/>
+    <path d="M60 6c11 9 19 21 24 36H36C41 27 49 15 60 6z" fill="#e0353d"/>
+    <circle cx="60" cy="62" r="13" fill="#3a78e0" stroke="#13265a" stroke-width="5"/>
+    <path d="M30 70 10 108l22-6zM90 70l20 38-22-6z" fill="#e0353d"/>
+    <path d="M42 88h36l-6 14H48z" fill="#13265a"/>
+    <path class="flame" d="M50 104h20l-10 40z" fill="#f2c230"/>
+  </svg>
+  <div class="wrap">
+    <section class="welcome" id="welcome" aria-labelledby="welcomeTitle" hidden>
+      <h2 id="welcomeTitle">Welcome back, <b id="pilotName"></b></h2>
+      <p id="boardsLine">Your boards:</p>
+      <ul class="chips" id="boards"></ul>
+    </section>
+    <p class="brand">dirtMXflight Arcade</p>
+    <h1>Launch<span class="star" aria-hidden="true">&#9733;</span><span>Pad</span></h1>
+    <p class="lede">Pick a game. Race your friends. Beat the leader.</p>
+    <div class="cta">
+      <a class="go" href="#games">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>Pick a game</a>
+      <a class="go ghost" href="#share">Challenge a friend</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="sec wrap" id="games" aria-labelledby="gamesTitle" tabindex="-1">
+    <h2 id="gamesTitle">The <span>games</span></h2>
+    <ul class="games" id="gameList">
+      <!-- Cards are drawn from games.json by launchpad.js. This shows only if scripts are off. -->
+      <li class="game"><div class="gbody"><h3>Sky Spangled</h3><a class="go play" href="/sky-spangled/">Play now</a></div></li>
+      <li class="game"><div class="gbody"><h3>Dust Devil MX</h3><a class="go play" href="/dust-devil-mx/">Play now</a></div></li>
+    </ul>
+  </section>
+
+  <section class="sec wrap" id="share" aria-labelledby="shareTitle" tabindex="-1">
+    <div class="share reveal">
+      <h2 id="shareTitle">Text a friend</h2>
+      <p>Send a friend the Launch Pad link and see who can set the fastest time.</p>
+      <div class="row">
+        <a class="go big" id="textBtn" href="sms:?&amp;body=Race%20me%20on%20Launch%20Pad!%20https%3A%2F%2Fdirtmxflight.github.io%2F">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-5 4V6a2 2 0 0 1 1-2z"/></svg>Text a friend</a>
+        <button class="go ghost" id="copyBtn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 3h11a2 2 0 0 1 2 2v11h-2V5H8zM4 7h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v11h11V9z"/></svg>Copy link</button>
+      </div>
+      <p class="status" id="shareStatus" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <h2>Privacy, in plain words</h2>
+    <p id="privacy">Launch Pad reads only what Sky Spangled and Dust Devil MX already saved in this browser: your pilot name, your boards and the game's sign-in. It uses that sign-in to read the public Everyone board, so it can show the top three. It stores nothing new, makes no accounts, uses no cookies, ads or tracking, and loads nothing from other websites. Leaderboards show only made-up pilot names and times.</p>
+    <p>Made for fun by the dirtMXflight crew. <span id="ver">Launch Pad v1</span></p>
+  </div>
+</footer>
+</body>
+</html>
