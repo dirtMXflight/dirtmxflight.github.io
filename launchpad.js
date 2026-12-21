@@ -1,5 +1,5 @@
 /* ======================================================================
-   Launch Pad (v1): the dirtMXflight game picker.
+   Launch Pad (v2): the dirtMXflight game picker.
    ----------------------------------------------------------------------
    - Draws one card per game from games.json (adding a game = one entry
      there plus one picture; see ADDING-A-GAME.md).
@@ -20,7 +20,7 @@
    ====================================================================== */
 'use strict';
 
-const LP_VERSION = 'v1';
+const LP_VERSION = 'v2';
 const SITE_URL = 'https://dirtmxflight.github.io/';
 const PUBLIC_BOARD = 'everyone';
 const $ = id => document.getElementById(id);
@@ -344,14 +344,28 @@ function setupShare(device, games) {
   });
 }
 
+/* ---------- the arcade mix: the page's only colors come from the games ----------
+   The hero stripe, "PAD", the rocket and the stars use every listed game's accent, in list order,
+   padded with a few neutral arcade colors so there are always five. */
+const FILL = ['#36d1ff', '#8b6cff', '#3ee07f', '#ffb020', '#ff4d6d'];
+function applyPalette(games) {
+  const accents = games.map(g => g.colors.accent).filter(Boolean).map(c => c.toLowerCase());
+  const pal = [...new Set(accents.concat(FILL))].slice(0, 5);
+  const root = document.documentElement.style;
+  pal.forEach((c, i) => root.setProperty('--c' + (i + 1), c));
+  root.setProperty('--mix', 'linear-gradient(90deg,' + pal.join(',') + ')');
+  LP.palette = pal;
+  return pal;
+}
+
 /* ---------- motion (all of it is skipped under reduce-motion) ---------- */
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-function makeStars() {
+function makeStars(pal) {
   if (calm()) return;
-  const sky = $('sky');
+  const sky = $('sky'); sky.replaceChildren();
   for (let i = 0; i < 18; i++) {
     const x = (i * 37 + 11) % 100, y = (i * 53 + 7) % 92, s = 8 + (i * 7) % 12;
-    sky.append(el('i', { text: '\u2605', style: { left: x + '%', top: y + '%', 'font-size': s + 'px', 'animation-delay': ((i * 0.37) % 3).toFixed(2) + 's' } }));
+    sky.append(el('i', { text: '\u2605', style: { left: x + '%', top: y + '%', 'font-size': s + 'px', color: i % 2 ? '#ffffff' : pal[i % pal.length], 'animation-delay': ((i * 0.37) % 3).toFixed(2) + 's' } }));
   }
 }
 function reveal() {
@@ -365,13 +379,13 @@ function reveal() {
 const LP = { ready: false, games: [], device: null, error: null };   // read by the tests
 async function start() {
   $('ver').textContent = 'Launch Pad ' + LP_VERSION;
-  makeStars();
   const device = LP.device = readDevice();
   showWelcome(device);
   let games = [];
   try { games = await loadGames(); }
   catch (e) { LP.error = String(e && e.message || e); console.warn('Launch Pad: could not load games.json', e); }
   LP.games = games;
+  makeStars(applyPalette(games));
   if (games.length) {
     const list = $('gameList');
     list.replaceChildren(...games.map(gameCard));

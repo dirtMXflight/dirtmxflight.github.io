@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Launch Pad: dirtMXflight Arcade</title>
 <meta name="description" content="Pick a game, race your friends and beat the leader. Free browser games: Sky Spangled air racing and Dust Devil MX dirt bikes.">
-<meta name="theme-color" content="#0e1c40">
+<meta name="theme-color" content="#0b0d12">
 <link rel="canonical" href="https://dirtmxflight.github.io/">
 <!-- Link previews (Open Graph for iMessage, Android, Facebook, Discord; Twitter card for X) -->
 <meta property="og:type" content="website">
@@ -34,31 +34,33 @@
 <style>
 /* =====================================================================
    Launch Pad: the dirtMXflight game picker.
-   Theme copied from Sky Spangled's style.css (navy cards with stripe trim,
-   flag-red .go buttons, gold focus rings, Anton display type and Barlow
-   Semi Condensed body type). Each game card takes its own accent colors
-   from games.json.
+   A neutral arcade cabinet: near-black floor with a faint dot grid, white
+   type, and NO colors of its own. Every color on the page comes from the
+   games in games.json: each card wears its game's accent and dark color,
+   and the hero stripe, title glow, rocket and stars mix all the games'
+   accents (launchpad.js sets --c1..--c5 and --mix). Add a game with a new
+   look and the whole page picks up its color.
+   Shared with the games: the Anton display face, Barlow Semi Condensed
+   body face, chunky uppercase buttons and stripe-trimmed cards.
    ===================================================================== */
 @font-face{font-family:'Anton';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/anton.woff2) format('woff2')}
 @font-face{font-family:'Barlow Semi Condensed';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/barlow-sc-500.woff2) format('woff2')}
 @font-face{font-family:'Barlow Semi Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/barlow-sc-600.woff2) format('woff2')}
 @font-face{font-family:'Barlow Semi Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/barlow-sc-700.woff2) format('woff2')}
 :root{
-  --ink:#0a1530;          /* darkest navy, text on light buttons */
-  --navy:#13265a;
-  --panel:rgba(10,22,52,.78);
-  --line:rgba(255,255,255,.18);
-  --text:#f7f8fc;
-  --muted:#b8c3dd;
-  --accent:#e0353d;       /* flag red */
-  --gold:#f2c230;
-  --blue:#3a78e0;
-  --opt:#16295a;
-  --opt-h:#1d3470;
-  --card:#0e1c40;
+  --floor:#0b0d12;        /* page background */
+  --panel:#141821;        /* neutral cards and panels */
+  --panel-2:#1b202b;      /* rows, chips */
+  --panel-3:#252b38;      /* hover */
+  --line:rgba(255,255,255,.14);
+  --text:#f5f6fa;
+  --muted:#a9b0c0;
+  --ink:#0b0d12;
+  /* the arcade mix: replaced at runtime by the games' own accents, padded with these */
+  --c1:#ff4d6d;--c2:#ffb020;--c3:#36d1ff;--c4:#8b6cff;--c5:#3ee07f;
+  --mix:linear-gradient(90deg,var(--c1),var(--c2),var(--c3),var(--c4),var(--c5));
   --display:"Anton",Impact,"Arial Narrow",sans-serif;
   --body:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
-  --stripes:repeating-linear-gradient(90deg,var(--accent) 0 14px,#fff 14px 28px);
   --pad-l:max(16px,env(safe-area-inset-left,0px));
   --pad-r:max(16px,env(safe-area-inset-right,0px));
   color-scheme:dark;
@@ -66,77 +68,79 @@
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;min-height:100vh;background:#091331;color:var(--text);font-family:var(--body);font-weight:500;font-size:18px;line-height:1.4;overflow-x:hidden}
+body{margin:0;min-height:100vh;color:var(--text);font-family:var(--body);font-weight:500;font-size:18px;line-height:1.4;overflow-x:hidden;
+  background:var(--floor) radial-gradient(rgba(255,255,255,.055) 1px,transparent 1.5px) 0 0/22px 22px}
 a{color:inherit}
 img{max-width:100%;display:block}
 .wrap{width:min(1120px,100%);margin:0 auto;padding-left:var(--pad-l);padding-right:var(--pad-r)}
 .sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.skip{position:absolute;left:12px;top:-80px;z-index:9;background:var(--gold);color:var(--ink);font-weight:700;padding:10px 14px}
+.skip{position:absolute;left:12px;top:-80px;z-index:9;background:#fff;color:var(--ink);font-weight:700;padding:10px 14px}
 .skip:focus{top:calc(env(safe-area-inset-top,0px) + 10px)}
-:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+/* white ring with a dark halo: visible on any game's color */
+:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 6px rgba(0,0,0,.85)}
 
-/* ---------- buttons (Sky Spangled's .go and .go.ghost) ---------- */
+/* ---------- buttons: same chunky shape as the games, neutral colors ---------- */
 .go{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;font:400 24px var(--display);letter-spacing:.06em;text-transform:uppercase;
-  background:var(--btn,var(--accent));color:var(--btn-text,#fff);border:0;padding:10px 24px;cursor:pointer;text-decoration:none;touch-action:manipulation;
-  transition:transform .15s ease,filter .15s ease}
-.go:hover{filter:brightness(1.08)}
+  background:var(--btn,#fff);color:var(--btn-text,var(--ink));border:0;padding:10px 24px;cursor:pointer;text-decoration:none;touch-action:manipulation;
+  transition:transform .15s ease,filter .15s ease,box-shadow .15s ease}
+.go:hover{filter:brightness(1.08);box-shadow:0 6px 0 -2px rgba(0,0,0,.5)}
 .go:active{transform:translateY(1px) scale(.98)}
-.go.ghost{background:transparent;border:1px solid var(--line);color:var(--text);font-size:20px}
-.go.ghost:hover{background:rgba(255,255,255,.06)}
-.go.gold{background:var(--gold);color:var(--ink)}
+.go.ghost{background:transparent;border:2px solid var(--line);color:var(--text);font-size:20px}
+.go.ghost:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.4)}
 .go svg{width:22px;height:22px;flex:none}
 
 /* ---------- hero ---------- */
-.hero{position:relative;overflow:hidden;background:
-  radial-gradient(120% 90% at 50% 0%,#1d3a86 0%,#13265a 45%,#091331 100%);
-  padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:40px;isolation:isolate}
-.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--stripes)}
+.hero{position:relative;overflow:hidden;padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:44px;isolation:isolate;
+  background:radial-gradient(90% 120% at 85% 0%,rgba(255,255,255,.07),transparent 60%)}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:var(--mix)}
 .sky{position:absolute;inset:0;z-index:-1;pointer-events:none}
-.sky i{position:absolute;color:#fff;font-style:normal;opacity:.55;animation:twinkle 3.2s ease-in-out infinite}
-.sky i:nth-child(3n){color:var(--gold)}
-@keyframes twinkle{0%,100%{opacity:.15;transform:scale(.8)}50%{opacity:.6;transform:scale(1.1)}}
+.sky i{position:absolute;font-style:normal;opacity:.5;animation:twinkle 3.2s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.12;transform:scale(.8)}50%{opacity:.55;transform:scale(1.1)}}
 .brand{font:700 14px var(--body);letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
-.hero h1{font:400 clamp(58px,15vw,148px)/.9 var(--display);margin:0;letter-spacing:.01em;text-transform:uppercase;text-shadow:0 4px 0 rgba(0,0,0,.35)}
-.hero h1 span{color:var(--accent)}
-.hero h1 .star{display:inline-block;color:var(--gold);font-size:.55em;vertical-align:.3em;margin:0 .08em;animation:spin 6s ease-in-out infinite}
-@keyframes spin{0%,70%,100%{transform:rotate(0)}85%{transform:rotate(144deg)}}
-.hero .lede{font-size:clamp(19px,4.4vw,26px);font-weight:600;max-width:34ch;margin:14px 0 22px;color:#e6ebf7}
+.hero h1{font:400 clamp(58px,15vw,148px)/.9 var(--display);margin:0;letter-spacing:.01em;text-transform:uppercase;color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.5)}
+/* "PAD" is painted with every game's color */
+.hero h1 .mix{background:var(--mix);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;
+  filter:drop-shadow(0 4px 0 rgba(0,0,0,.5));background-size:200% 100%;animation:slide 8s ease-in-out infinite alternate}
+@keyframes slide{to{background-position:100% 0}}
+.hero h1 .spark{display:inline-block;width:.42em;height:.42em;vertical-align:.32em;margin:0 .1em;background:var(--mix);
+  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);animation:spin 6s ease-in-out infinite}
+@keyframes spin{0%,70%,100%{transform:rotate(0)}85%{transform:rotate(180deg)}}
+.hero .lede{font-size:clamp(19px,4.4vw,26px);font-weight:600;max-width:34ch;margin:14px 0 22px;color:#e4e7ef}
 .hero .cta{display:flex;flex-wrap:wrap;gap:12px}
-.rocket{position:absolute;right:max(4vw,16px);top:calc(env(safe-area-inset-top,0px) + 26px);width:clamp(70px,16vw,150px);z-index:-1;opacity:.95;animation:hover 4s ease-in-out infinite}
-
-.rocket .flame{transform-origin:60px 104px;animation:flame .25s ease-in-out infinite alternate}
+.rocket{position:absolute;right:max(4vw,16px);top:calc(env(safe-area-inset-top,0px) + 26px);width:clamp(70px,16vw,150px);z-index:-1;animation:hover 4s ease-in-out infinite}
+.rocket .body{fill:#f5f6fa}.rocket .nose,.rocket .fin{fill:var(--c1)}.rocket .win{fill:var(--c3);stroke:var(--ink)}.rocket .skirt{fill:#2a303d}
+.rocket .flame{fill:var(--c2);transform-origin:60px 104px;animation:flame .25s ease-in-out infinite alternate}
 @keyframes flame{to{transform:scaleY(1.3)}}
 @keyframes hover{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-10px) rotate(-4deg)}}
 
-/* welcome-back panel (shown only when a game already saved a pilot on this device) */
+/* welcome-back panel (only when a game already saved a pilot on this device) */
 .welcome{position:relative;margin:0 0 22px;background:var(--panel);border:1px solid var(--line);padding:14px 16px 12px;max-width:640px}
-.welcome::before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:3px;background:var(--stripes)}
+.welcome::before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:4px;background:var(--mix)}
 .welcome h2{font:400 clamp(24px,6vw,34px)/1.05 var(--display);margin:0 0 6px;text-transform:uppercase;letter-spacing:.02em}
-.welcome h2 b{font-weight:400;color:var(--gold)}
+.welcome h2 b{font-weight:400;background:var(--mix);-webkit-background-clip:text;background-clip:text;color:transparent}
 .welcome p{margin:0 0 8px;color:var(--muted);font-size:16px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
-.chips li{font:700 13px var(--body);letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;background:var(--opt);border:1px solid var(--line)}
-.chips li.pub{border-color:var(--blue)}
+.chips li{font:700 13px var(--body);letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;background:var(--panel-2);border:1px solid var(--line)}
 
 /* ---------- sections ---------- */
 main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 20px)}
 .sec{padding-top:36px}
 .sec > h2{font:400 clamp(34px,8vw,52px)/1 var(--display);text-transform:uppercase;margin:0 0 18px;letter-spacing:.02em}
-.sec > h2 span{color:var(--accent)}
+.sec > h2::after{content:"";display:block;width:88px;height:6px;margin-top:10px;background:var(--mix)}
 
-/* ---------- game cards ---------- */
+/* ---------- game cards: each one wears its own game's colors ---------- */
 .games{display:grid;grid-template-columns:1fr;gap:26px;list-style:none;margin:0;padding:0}
 @media (min-width:760px){.games{grid-template-columns:1fr 1fr}}
-.game{--g-accent:var(--accent);--g-dark:var(--card);--g-glow:var(--blue);
-  position:relative;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--g-dark) 0%,var(--card) 70%);border:1px solid var(--line);
-  box-shadow:0 10px 0 rgba(0,0,0,.25);transition:transform .25s ease,box-shadow .25s ease}
-.game::before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:7px;z-index:2;
-  background:repeating-linear-gradient(90deg,var(--g-accent) 0 14px,#fff 14px 28px)}
-.game:hover{transform:translateY(-4px) rotate(-.4deg);box-shadow:0 16px 0 rgba(0,0,0,.28),0 0 0 2px var(--g-accent)}
+.game{--g-accent:#fff;--g-dark:var(--panel);--g-glow:var(--g-accent);
+  position:relative;display:flex;flex-direction:column;border:1px solid var(--line);
+  background:linear-gradient(180deg,var(--g-dark) 0%,var(--panel) 75%);
+  box-shadow:0 22px 44px -26px var(--g-glow);transition:transform .25s ease,box-shadow .25s ease}
+.game::before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:7px;z-index:2;background:var(--g-accent)}
+.game:hover{transform:translateY(-4px) rotate(-.4deg);box-shadow:0 26px 50px -22px var(--g-glow),0 0 0 2px var(--g-accent)}
 .shot{position:relative;aspect-ratio:16/9;overflow:hidden;background:#000;margin-top:6px}
 .shot img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s ease}
 .game:hover .shot img{transform:scale(1.05)}
-.badge{position:absolute;left:10px;bottom:10px;font:700 13px var(--body);letter-spacing:.16em;text-transform:uppercase;padding:4px 10px;background:var(--g-accent);color:var(--btn-text,#fff)}
+.badge{position:absolute;left:10px;bottom:10px;font:700 13px var(--body);letter-spacing:.16em;text-transform:uppercase;padding:4px 10px;background:var(--g-accent);color:var(--btn-text,var(--ink))}
 .badge.live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:7px;vertical-align:1px;animation:blink 1.6s ease-in-out infinite}
 @keyframes blink{50%{opacity:.25}}
 .gbody{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14px;flex:1}
@@ -147,28 +151,29 @@ main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 20px)}
 .game .go.play:hover svg{transform:translateX(4px)}
 
 /* top pilots strip */
-.leaders{background:rgba(0,0,0,.22);border:1px solid var(--line);padding:12px 14px 14px}
+.leaders{background:rgba(0,0,0,.28);border:1px solid var(--line);padding:12px 14px 14px}
 .leaders h4{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;margin:0 0 8px;font:400 22px/1.1 var(--display);text-transform:uppercase;letter-spacing:.04em}
 .leaders h4 small{font:700 13px var(--body);letter-spacing:.12em;color:var(--muted)}
 .leaders ol{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px}
-.leaders li{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;padding:6px 8px;background:var(--opt);min-height:40px}
-.leaders li.me{outline:2px solid var(--gold);outline-offset:-2px}
+.leaders li{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;padding:6px 8px;background:rgba(255,255,255,.06);min-height:40px}
+.leaders li.me{outline:2px solid var(--g-accent);outline-offset:-2px}
 .leaders .rk{font:400 22px/1 var(--display);text-align:center}
-.leaders li:nth-child(1) .rk{color:var(--gold)}
-.leaders li:nth-child(2) .rk{color:#d9dee9}
-.leaders li:nth-child(3) .rk{color:#e09a5b}
+.leaders li:nth-child(1) .rk{color:#ffd34d}
+.leaders li:nth-child(2) .rk{color:#d6dbe6}
+.leaders li:nth-child(3) .rk{color:#e0a26a}
 .leaders .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.leaders .nm em{font-style:normal;font-weight:600;color:var(--gold);margin-left:6px;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+.leaders .nm em{font-style:normal;font-weight:700;margin-left:6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:1px 6px;background:var(--g-accent);color:var(--btn-text,var(--ink))}
 .leaders .tm{font:400 20px/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:.03em}
 .leaders .note{margin:0 0 10px;color:var(--muted);font-size:16px}
 .leaders .go.ghost{width:100%;font-size:20px;border-color:var(--g-accent)}
-.skel{height:40px;background:linear-gradient(90deg,var(--opt) 0%,var(--opt-h) 50%,var(--opt) 100%);background-size:200% 100%;animation:shimmer 1.2s linear infinite}
+.skel{height:40px;background:linear-gradient(90deg,var(--panel-2) 0%,var(--panel-3) 50%,var(--panel-2) 100%);background-size:200% 100%;animation:shimmer 1.2s linear infinite}
 @keyframes shimmer{to{background-position:-200% 0}}
 
-/* coming-soon card */
-.game.soon{border-style:dashed;justify-content:center}
-.game.soon .shot{display:grid;place-items:center;background:repeating-linear-gradient(135deg,#0e1c40 0 22px,#13265a 22px 44px)}
-.game.soon .shot span{font:400 clamp(70px,18vw,120px)/1 var(--display);color:var(--gold);animation:bob 2.4s ease-in-out infinite}
+/* coming-soon card: neutral, with the arcade mix */
+.game.soon{border:2px dashed rgba(255,255,255,.22);justify-content:center;box-shadow:none}
+.game.soon::before{background:var(--mix)}
+.game.soon .shot{display:grid;place-items:center;background:repeating-linear-gradient(135deg,#141821 0 22px,#1b202b 22px 44px)}
+.game.soon .shot span{font:400 clamp(70px,18vw,120px)/1 var(--display);background:var(--mix);-webkit-background-clip:text;background-clip:text;color:transparent;animation:bob 2.4s ease-in-out infinite}
 /* on two columns, a lone coming-soon card spans the row as a short banner */
 @media (min-width:760px){.games > .soon:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;align-items:stretch}
   .games > .soon:last-child:nth-child(odd) .shot{aspect-ratio:auto;width:34%;margin-top:7px}
@@ -180,14 +185,14 @@ main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 20px)}
 .reveal.in{opacity:1;transform:none}
 
 /* ---------- share ---------- */
-.share{position:relative;background:var(--card);border:1px solid var(--line);padding:22px 18px;text-align:center;overflow:hidden}
-.share::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:var(--stripes)}
+.share{position:relative;background:var(--panel);border:1px solid var(--line);padding:22px 18px;text-align:center;overflow:hidden}
+.share::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;background:var(--mix)}
 .share h2{font:400 clamp(34px,8vw,52px)/1 var(--display);text-transform:uppercase;margin:6px 0 8px}
 .share p{margin:0 auto 16px;color:var(--muted);max-width:42ch}
 .share .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .share .go{min-width:min(100%,260px)}
 .share .go.big{font-size:30px;min-height:62px;padding:12px 30px}
-.status{min-height:1.4em;margin:12px 0 0;color:var(--gold);font-weight:700}
+.status{min-height:1.4em;margin:12px 0 0;color:#fff;font-weight:700}
 
 /* ---------- footer ---------- */
 footer{margin-top:40px;padding:22px 0 calc(env(safe-area-inset-bottom,0px) + 24px);border-top:1px solid var(--line);color:var(--muted);font-size:16px}
@@ -226,12 +231,12 @@ footer p{margin:0 0 10px;max-width:70ch}
 <header class="hero">
   <div class="sky" id="sky" aria-hidden="true"></div>
   <svg class="rocket" viewBox="0 0 120 160" aria-hidden="true" focusable="false">
-    <path d="M60 6c22 18 32 46 30 82H30C28 52 38 24 60 6z" fill="#f7f8fc"/>
-    <path d="M60 6c11 9 19 21 24 36H36C41 27 49 15 60 6z" fill="#e0353d"/>
-    <circle cx="60" cy="62" r="13" fill="#3a78e0" stroke="#13265a" stroke-width="5"/>
-    <path d="M30 70 10 108l22-6zM90 70l20 38-22-6z" fill="#e0353d"/>
-    <path d="M42 88h36l-6 14H48z" fill="#13265a"/>
-    <path class="flame" d="M50 104h20l-10 40z" fill="#f2c230"/>
+    <path class="body" d="M60 6c22 18 32 46 30 82H30C28 52 38 24 60 6z"/>
+    <path class="nose" d="M60 6c11 9 19 21 24 36H36C41 27 49 15 60 6z"/>
+    <circle class="win" cx="60" cy="62" r="13" stroke-width="5"/>
+    <path class="fin" d="M30 70 10 108l22-6zM90 70l20 38-22-6z"/>
+    <path class="skirt" d="M42 88h36l-6 14H48z"/>
+    <path class="flame" d="M50 104h20l-10 40z"/>
   </svg>
   <div class="wrap">
     <section class="welcome" id="welcome" aria-labelledby="welcomeTitle" hidden>
@@ -240,7 +245,7 @@ footer p{margin:0 0 10px;max-width:70ch}
       <ul class="chips" id="boards"></ul>
     </section>
     <p class="brand">dirtMXflight Arcade</p>
-    <h1>Launch<span class="star" aria-hidden="true">&#9733;</span><span>Pad</span></h1>
+    <h1>Launch<span class="spark" aria-hidden="true"></span><span class="mix">Pad</span></h1>
     <p class="lede">Pick a game. Race your friends. Beat the leader.</p>
     <div class="cta">
       <a class="go" href="#games">
@@ -252,7 +257,7 @@ footer p{margin:0 0 10px;max-width:70ch}
 
 <main>
   <section class="sec wrap" id="games" aria-labelledby="gamesTitle" tabindex="-1">
-    <h2 id="gamesTitle">The <span>games</span></h2>
+    <h2 id="gamesTitle">The games</h2>
     <ul class="games" id="gameList">
       <!-- Cards are drawn from games.json by launchpad.js. This shows only if scripts are off. -->
       <li class="game"><div class="gbody"><h3>Sky Spangled</h3><a class="go play" href="/sky-spangled/">Play now</a></div></li>
@@ -279,7 +284,7 @@ footer p{margin:0 0 10px;max-width:70ch}
   <div class="wrap">
     <h2>Privacy, in plain words</h2>
     <p id="privacy">Launch Pad reads only what Sky Spangled and Dust Devil MX already saved in this browser: your pilot name, your boards and the game's sign-in. It uses that sign-in to read the public Everyone board, so it can show the top three. It stores nothing new, makes no accounts, uses no cookies, ads or tracking, and loads nothing from other websites. Leaderboards show only made-up pilot names and times.</p>
-    <p>Made for fun by the dirtMXflight crew. <span id="ver">Launch Pad v1</span></p>
+    <p>Made for fun by the dirtMXflight crew. <span id="ver">Launch Pad v2</span></p>
   </div>
 </footer>
 </body>

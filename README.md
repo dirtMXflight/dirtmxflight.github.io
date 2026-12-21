@@ -17,7 +17,7 @@ The games stay in their own repos and addresses:
 
 | Path | What it is |
 |---|---|
-| `index.html` | The page: markup and all of its CSS (theme copied from Sky Spangled's `style.css`) |
+| `index.html` | The page: markup and all of its CSS. A neutral dark arcade look with no colors of its own: each card wears its game's colors from `games.json`, and the hero, stripes and icon mix every game's accent |
 | `launchpad.js` | Draws the cards from `games.json`, the welcome-back panel, the top 3 strips and sharing |
 | `games.json` | The game list. The only file to edit when adding a game |
 | `online-config.js` | The same Firebase settings as the games. Not secret: the database rules protect the data |

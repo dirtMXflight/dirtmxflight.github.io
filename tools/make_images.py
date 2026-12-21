@@ -15,7 +15,35 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 P = lambda *a: os.path.join(ROOT, *a)
-NAVY, DEEP, CARD, RED, GOLD, WHITE = (19, 38, 90), (9, 19, 49), (14, 28, 64), (224, 53, 61), (242, 194, 48), (247, 248, 252)
+FLOOR, PANEL, WHITE = (11, 13, 18), (20, 24, 33), (245, 246, 250)
+FILL = ['#36d1ff', '#8b6cff', '#3ee07f', '#ffb020', '#ff4d6d']   # same padding colors as launchpad.js
+
+
+def hexrgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def palette(games):
+    """The arcade mix, exactly as the page builds it: each game's accent in list order, padded to five."""
+    out = []
+    for c in [g.get('colors', {}).get('accent', '') for g in games] + FILL:
+        c = c.lower()
+        if len(c) == 7 and c.startswith('#') and c not in out:
+            out.append(c)
+    return [hexrgb(c) for c in out[:5]]
+
+
+def mix_band(w, h, pal):
+    """A horizontal gradient through the palette, like the page's --mix."""
+    band = Image.new('RGB', (w, 1))
+    n = len(pal) - 1
+    for x in range(w):
+        t = x / max(1, w - 1) * n
+        i = min(int(t), n - 1)
+        f = t - i
+        a, b = pal[i], pal[i + 1]
+        band.putpixel((x, 0), tuple(round(a[k] + (b[k] - a[k]) * f) for k in range(3)))
+    return band.resize((w, h))
 ANTON = P('fonts', 'anton.woff2')
 BARLOW = P('fonts', 'barlow-sc-700.woff2')
 
@@ -41,23 +69,16 @@ def card_pictures(games):
                                                    os.path.getsize(P('img', g['id'] + '.webp')) // 1024))
 
 
-def star(draw, cx, cy, r, fill, inner=0.42):
+def star(draw, cx, cy, r, fill, inner=0.42, points=None):
+    """A star; with a small inner ratio (< 0.3) it is drawn as a four-point spark, like the page's."""
     import math
+    n = points or (4 if inner < 0.3 else 5)
     pts = []
-    for i in range(10):
-        a = -math.pi / 2 + i * math.pi / 5
+    for i in range(2 * n):
+        a = -math.pi / 2 + i * math.pi / n
         rr = r if i % 2 == 0 else r * inner
         pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
     draw.polygon(pts, fill=fill)
-
-
-def stripes(draw, x0, y0, x1, y1, w=28):
-    x = x0
-    i = 0
-    while x < x1:
-        draw.rectangle([x, y0, min(x + w, x1), y1], fill=RED if i % 2 == 0 else WHITE)
-        x += w
-        i += 1
 
 
 def framed(im, w, h, angle):
@@ -77,80 +98,78 @@ def framed(im, w, h, angle):
 
 def preview(games):
     live = [g for g in games if g.get('status') == 'live' and os.path.isfile(P('img', 'src', g['id'] + '.png'))][:2]
+    pal = palette(games)
     W, H = 1200, 630
-    im = Image.new('RGBA', (W, H), DEEP + (255,))
-    # navy glow behind everything
-    glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).ellipse([-200, -380, W + 200, 520], fill=(29, 58, 134, 255))
-    im.alpha_composite(glow.filter(ImageFilter.GaussianBlur(90)))
+    im = Image.new('RGBA', (W, H), FLOOR + (255,))
     d = ImageDraw.Draw(im)
-    for i in range(22):   # scattered stars, same idea as the page's hero
-        x, y, s = (i * 211 + 40) % W, (i * 97 + 30) % (H - 60), 5 + (i * 7) % 9
-        star(d, x, y, s, GOLD + (150,) if i % 3 == 0 else WHITE + (110,))
-    # the two screenshots, tilted toward each other, along the bottom
+    for y in range(0, H, 22):   # the page's faint dot grid
+        for x in range(0, W, 22):
+            d.point((x, y), fill=(255, 255, 255, 30))
+    for i in range(14):   # a few stars in the games' colors
+        x, y, s_ = (i * 211 + 40) % W, (i * 97 + 30) % 220, 5 + (i * 7) % 8
+        star(d, x, y, s_, pal[i % len(pal)] + (150,))
     shots = [(live[0], -5, 40, 250), (live[1], 4, 600, 262)] if len(live) == 2 else [(live[0], -3, 300, 250)] if live else []
     for g, ang, x, y in shots:
         im.alpha_composite(framed(Image.open(P('img', 'src', g['id'] + '.png')).convert('RGB'), 540, 304, ang), (x, y))
+    im.paste(mix_band(W, 10, pal), (0, 0))
     d = ImageDraw.Draw(im)
-    stripes(d, 0, 0, W, 12)
-    # title: LAUNCH (white) star (gold) PAD (red), Anton like the page
+    # title: LAUNCH in white, a spark, PAD painted with the mix
     f = ImageFont.truetype(ANTON, 150)
-    parts = [('LAUNCH', WHITE, f), (' ', WHITE, f), ('PAD', RED, f)]
-    widths = [d.textlength(t, font=ft) for t, _, ft in parts]
-    sw = 84
-    total = sum(widths) + sw
-    x = (W - total) / 2
+    wl, wp, gap = d.textlength('LAUNCH', font=f), d.textlength('PAD', font=f), 90
+    x0 = (W - (wl + gap + wp)) / 2
     y = 18
-    for (t, col, ft), wdt in zip(parts, widths):
-        d.text((x + 5, y + 7), t, font=ft, fill=(0, 0, 0, 110))
-        d.text((x, y), t, font=ft, fill=col)
-        x += wdt
-        if t == 'LAUNCH':
-            star(d, x + sw / 2 + 6, y + 92, 38, GOLD)
-            x += sw - d.textlength(' ', font=f) + 10
+    d.text((x0 + 5, y + 7), 'LAUNCH', font=f, fill=(0, 0, 0, 140))
+    d.text((x0, y), 'LAUNCH', font=f, fill=WHITE)
+    sx = x0 + wl + gap / 2
+    star(d, sx, y + 98, 34, pal[2], inner=0.28)
+    px = x0 + wl + gap
+    d.text((px + 5, y + 7), 'PAD', font=f, fill=(0, 0, 0, 140))
+    mask = Image.new('L', (W, H), 0)
+    ImageDraw.Draw(mask).text((px, y), 'PAD', font=f, fill=255)
+    grad = mix_band(int(wp) + 4, H, pal)
+    layer = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    layer.paste(grad, (int(px), 0))
+    im.paste(layer, (0, 0), mask)
+    d = ImageDraw.Draw(im)
     sub = ImageFont.truetype(BARLOW, 34)
     msg = 'RACE YOUR FRIENDS  \u2022  BEAT THE LEADER'
-    d.text(((W - d.textlength(msg, font=sub)) / 2, 196), msg, font=sub, fill=(230, 235, 247))
+    d.text(((W - d.textlength(msg, font=sub)) / 2, 196), msg, font=sub, fill=(228, 231, 239))
     out = im.convert('RGB')
     out.save(P('img', 'preview.jpg'), quality=82, optimize=True, progressive=True)
     print('  img/preview.jpg %d KB' % (os.path.getsize(P('img', 'preview.jpg')) // 1024))
 
 
-def icon(size, maskable=False):
-    """Navy tile, gold star, flag stripes along the bottom. Maskable icons keep the art inside the middle 80%."""
+def icon(size, pal, maskable=False):
+    """Dark arcade tile, a white four-point spark, and the games' color band along the bottom.
+    Maskable icons fill the square and keep the art inside the middle 80%."""
     S = 1024
-    im = Image.new('RGB', (S, S), NAVY)
-    d = ImageDraw.Draw(im)
-    if not maskable:
-        im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-        d = ImageDraw.Draw(im)
-        d.rounded_rectangle([0, 0, S - 1, S - 1], radius=200, fill=NAVY)
     pad = 0.1 * S if maskable else 0
-    band_top = S - pad - 0.24 * (S - 2 * pad)
-    # stripes band, clipped to the tile
-    band = Image.new('RGBA', (S, S), (0, 0, 0, 0))
-    bd = ImageDraw.Draw(band)
-    for i, y in enumerate(range(int(band_top), S, 52)):
-        bd.rectangle([0, y, S, y + 52], fill=(RED if i % 2 == 0 else WHITE) + (255,))
+    im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
     shape = Image.new('L', (S, S), 0)
     sd = ImageDraw.Draw(shape)
     if maskable:
         sd.rectangle([0, 0, S, S], fill=255)
     else:
         sd.rounded_rectangle([0, 0, S - 1, S - 1], radius=200, fill=255)
-    im.paste(band, (0, 0), Image.composite(band.split()[3], Image.new('L', (S, S), 0), shape))
-    cy = pad + (band_top - pad) * 0.52
-    star(d, S / 2, cy + 18, 0.30 * (S - 2 * pad) + 12, (0, 0, 0))
-    star(d, S / 2, cy, 0.30 * (S - 2 * pad) + 12, GOLD)
+    tile = Image.new('RGBA', (S, S), PANEL + (255,))
+    band_top = int(S - pad - 0.2 * (S - 2 * pad))
+    tile.paste(mix_band(S, S - band_top, pal), (0, band_top))
+    im.paste(tile, (0, 0), shape)
+    d = ImageDraw.Draw(im)
+    cy = pad + (band_top - pad) * 0.5
+    r = 0.33 * (S - 2 * pad) + 20
+    star(d, S / 2 + 10, cy + 16, r, (0, 0, 0, 160), inner=0.24)
+    star(d, S / 2, cy, r, WHITE, inner=0.24)
     return im.resize((size, size), Image.LANCZOS)
 
 
-def icons():
+def icons(games):
+    pal = palette(games)
     os.makedirs(P('icons'), exist_ok=True)
-    icon(192).save(P('icons', 'icon-192.png'), optimize=True)
-    icon(512).save(P('icons', 'icon-512.png'), optimize=True)
-    icon(512, maskable=True).save(P('icons', 'icon-maskable-512.png'), optimize=True)
-    icon(180, maskable=True).save(P('icons', 'apple-touch-icon.png'), optimize=True)   # iOS rounds the corners itself
+    icon(192, pal).save(P('icons', 'icon-192.png'), optimize=True)
+    icon(512, pal).save(P('icons', 'icon-512.png'), optimize=True)
+    icon(512, pal, maskable=True).save(P('icons', 'icon-maskable-512.png'), optimize=True)
+    icon(180, pal, maskable=True).convert('RGB').save(P('icons', 'apple-touch-icon.png'), optimize=True)   # iOS rounds the corners itself
     print('  icons/ 192, 512, maskable 512, apple-touch 180')
 
 
@@ -160,4 +179,4 @@ if __name__ == '__main__':
     card_pictures(games)
     preview(games)
     if '--no-icons' not in sys.argv:
-        icons()
+        icons(games)
