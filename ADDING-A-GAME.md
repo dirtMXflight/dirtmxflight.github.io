@@ -46,7 +46,7 @@ Adding a game takes **one entry in `games.json` and one picture**. You don't cha
 | `link` | for live games | The game's address on this site, like `/turbo-kart/`. |
 | `picture`, `pictureWebp` | yes | Made by `tools/make_images.py`. |
 | `pictureAlt` | yes | What the picture shows. No player names. |
-| `colors` | no | Hex colors: `accent` for the stripe and Play button, `dark` for the card top, `glow` for highlights. Launch Pad picks white or navy button text, whichever is easier to read. |
+| `colors` | no | Hex colors: `accent` for the card stripe, Play button and badge, `dark` for the card's top shade, `glow` for the soft light under the card. Launch Pad picks white or black button text, whichever is easier to read. The `accent` also joins the page-wide color mix (hero stripe, title, icon), so pick one that looks different from the other games. Run `tools/make_images.py` so the icon and preview pick it up too. |
 | `status` | yes | `live` shows Play now. `coming-soon` shows a teaser card with no button. |
 | `verb` | no | Used in buttons and the share message, like "Fly", "Ride" or "Drive". |
 | `leaders` | no | Leave it out if the game has no online board yet. `collections` are that map's keyboard and touch time collections on the Everyone board (the same names the game's adapter uses). Launch Pad shows the fastest 3 from both together. |

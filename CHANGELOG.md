@@ -1,5 +1,9 @@
 # Launch Pad changelog
 
+## v2 (Dec 21, 2026)
+- New look! Launch Pad is now a dark arcade where every game brings its own colors.
+- The rainbow stripe, title and app icon mix the colors of all the games. Add a game and its color joins the mix.
+
 ## v1 (Dec 21, 2026)
 - Launch Pad is here! Every game on one page, with a big Play button for each.
 - See the top 3 pilots and riders, then tap Beat the leader.
