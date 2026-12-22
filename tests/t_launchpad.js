@@ -374,7 +374,8 @@ async function main() {
     const file = path.join(SITE, 'games.json'), orig = fs.readFileSync(file, 'utf8'), j = JSON.parse(orig);
     fs.copyFileSync(path.join(SITE, 'img/sky-spangled.jpg'), path.join(SITE, 'img/test-kart.jpg'));
     j.games.push({ id: 'test-kart', name: 'Test Kart', tagline: 'A fake fourth game for the test.', link: '/test-kart/', picture: 'img/test-kart.jpg',
-      pictureAlt: 'A test picture of a go-kart race for checking the card layout.', colors: { accent: '#3a78e0', dark: '#10243f', glow: '#f2c230' }, status: 'live', verb: 'Drive' });
+      pictureAlt: 'A test picture of a go-kart race for checking the card layout.', colors: { accent: '#3a78e0', dark: '#10243f', glow: '#f2c230' }, status: 'live', verb: 'Drive',
+      saveId: 'testkart', leaders: { title: 'Top drivers', score: 'points', mapId: 'one', mapName: 'Map One', speed: 'Easy', collections: ['zz_m1_l1_keys', 'zz_m1_l1_touch'] } });
     try {
       fs.writeFileSync(file, JSON.stringify(j, null, 2));
       const { ctx, page, log } = await device(br);
@@ -388,6 +389,24 @@ async function main() {
       check('no errors', !log.errors.length, log.errors);
       await revealAll(page); await page.screenshot({ path: OUT + '/desktop-three-games.png', fullPage: true });
       await ctx.close();
+
+      // a player who has only ever played the new game, and a leaderboard where the most points win
+      const d = await device(br), me = await claimIn(d.page, SKY, ['Lucky', 'Otter', '9'], 't_canyon_regular_keys', 99000, skyT);
+      await d.page.goto(BASE + '/tests-empty.txt').catch(() => {});
+      await d.page.evaluate(() => { localStorage.setItem('testkart.online.v1', localStorage.getItem('skyspangled.online.v1')); localStorage.removeItem('skyspangled.online.v1'); localStorage.removeItem('skyspangled.v1'); });
+      const row = (n, points) => ({ document: { name: 'x/' + n.toLowerCase().replace(/ /g, '-'), fields: { n: { stringValue: n }, t: { integerValue: String(3600000 - points) } } } });
+      let empty = false;
+      await d.page.route(/:runQuery/, r => { const c = JSON.parse(r.request().postData() || '{}'), id = c.structuredQuery && c.structuredQuery.from[0].collectionId;
+        return /^zz_/.test(id) ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(empty ? [{}] : /keys$/.test(id) ? [row('Golden Falcon', 12500), row('Lucky Otter 9', 900)] : [row('Zippy Narwhal 7', 13001)]) }) : r.continue(); });
+      await d.page.goto(BASE + '/'); await ready(d.page);
+      check('says hi to someone who has only played the new game', (await d.page.isVisible('#welcome')) && (await d.page.textContent('#pilotName')) === me.name);
+      const top = await d.page.$$eval('#game-test-kart .leaders li', ls => ls.map(l => l.querySelector('.nm').firstChild.data + ' ' + l.querySelector('.tm').firstChild.data));
+      check('most points on top, shown as points', JSON.stringify(top) === JSON.stringify(['Zippy Narwhal 7 13,001', 'Golden Falcon 12,500', 'Lucky Otter 9 900']), top);
+      check('the other games still show times', /\d:\d\d\.\d/.test(await d.page.textContent('#game-sky-spangled .leaders')));
+      empty = true; await d.page.reload(); await ready(d.page);
+      const box = await d.page.textContent('#game-test-kart .leaders');
+      check('an empty points board talks about scores', /No scores on Map One yet/.test(box) && /Set the first score/.test(box), box);
+      await d.ctx.close();
     } finally {
       fs.writeFileSync(file, orig); fs.unlinkSync(path.join(SITE, 'img/test-kart.jpg'));
     }

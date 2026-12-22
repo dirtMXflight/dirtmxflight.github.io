@@ -1,5 +1,8 @@
 # Launch Pad changelog
 
+## v5 (Dec 2026)
+- Ready for new kinds of games: the leader lists can show points as well as times.
+
 ## v4 (Dec 22, 2026)
 - Top agents now shows who is fastest on every Operation Bot Nap mission, not just the Toy Store.
 - The privacy note now covers every game, not just the first two, and says where the leaderboards are kept.

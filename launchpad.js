@@ -20,7 +20,7 @@
    ====================================================================== */
 'use strict';
 
-const LP_VERSION = 'v4';   // keep in step with #ver in index.html and the top of CHANGELOG.md (tested)
+const LP_VERSION = 'v5';   // keep in step with #ver in index.html and the top of CHANGELOG.md (tested)
 const SITE_URL = 'https://dirtmxflight.github.io/';
 const PUBLIC_BOARD = 'everyone';
 const $ = id => document.getElementById(id);
@@ -30,6 +30,8 @@ const $ = id => document.getElementById(id);
    pilot was playing last ("cur"). Launch Pad only ever calls getItem. */
 const ONLINE_SAVES = ['skyspangled.online.v1', 'dustdevilmx.online.v1', 'operationbotnap.online.v1'];
 const GAME_SAVES = ['skyspangled.v1', 'dustdevilmx.v1', 'operationbotnap.v0'];
+// Newer games (made from arcade-online's starter template) name their saves in games.json: "saveId": "turbokart"
+const SAVE_ID = /^[a-z0-9]{2,30}$/;
 
 /* Pilot names are built only from these word lists. Copied exactly from
    online_core.js 1.1 (github.com/dirtMXflight/arcade-online); here they are
@@ -70,15 +72,15 @@ function readOnlineSave(key) {
 }
 /* Everything this device knows: the first usable sign-in, every pilot (boards
    merged across games), and which pilot played last. */
-function readDevice() {
-  const saves = ONLINE_SAVES.map(readOnlineSave), pilots = new Map();
+function readDevice(saveIds = []) {
+  const saves = ONLINE_SAVES.concat(saveIds.map(id => id + '.online.v1')).map(readOnlineSave), pilots = new Map();
   for (const s of saves) for (const p of s.pilots) {
     const have = pilots.get(p.id);
     if (!have) pilots.set(p.id, { id: p.id, name: p.name, boards: p.boards.slice() });
     else for (const b of p.boards) if (!have.boards.some(x => x.id === b.id)) have.boards.push(b);
   }
   let cur = null;
-  for (const key of GAME_SAVES) {
+  for (const key of GAME_SAVES.concat(saveIds.map(id => id + '.v1'))) {
     const g = readJson(key), n = g && typeof g.cur === 'string' ? g.cur : '';
     if (nameOk(n) && pilots.has(pilotId(n))) { cur = pilots.get(pilotId(n)); break; }
   }
@@ -103,6 +105,7 @@ function cleanGame(g) {
     pictureWebp: typeof g.pictureWebp === 'string' && SAFE_IMG.test(g.pictureWebp) ? g.pictureWebp : null,
     pictureAlt: str(g.pictureAlt, 200) || '',
     verb: str(g.verb, 12) || 'Play',
+    saveId: typeof g.saveId === 'string' && SAVE_ID.test(g.saveId) ? g.saveId : null,
     colors: {}, leaders: null
   };
   if (!out.id || !out.name || !out.status) return null;
@@ -120,6 +123,7 @@ function cleanGame(g) {
       mapName: str(L.mapName, 40) || '', speed: str(L.speed, 20) || '', collections: colls
     };
   }
+  if (out.leaders) out.leaders.points = L.score === 'points';
   return out;
 }
 const MAP_ID = /^[a-z0-9-]{1,30}$/;
@@ -201,7 +205,7 @@ function soonCard() {
 
 /* ---------- top pilots strip ---------- */
 function leaderBox(g) {
-  const L = g.leaders, where = L.boards ? 'Fastest on each map' : [L.mapName, L.speed].filter(Boolean).join(' · ');
+  const L = g.leaders, where = L.boards ? (L.points ? 'Best' : 'Fastest') + ' on each map' : [L.mapName, L.speed].filter(Boolean).join(' · ');
   const box = el('div', { class: 'leaders', 'aria-live': 'polite', 'aria-busy': 'true' },
     el('h4', null, document.createTextNode(L.title), where ? el('small', { text: 'Everyone board · ' + where }) : null),
     el('ol', { 'aria-label': L.title + ' loading' }, el('li', { class: 'skel' }), el('li', { class: 'skel' }), el('li', { class: 'skel' })));
@@ -209,9 +213,12 @@ function leaderBox(g) {
   return box;
 }
 const fmtTime = ms => { const s = ms / 1000, m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
+/* Points games store a score upside down, as 3600000 minus the points, so the best is always the smallest number
+   (see src/online.js in any template game). Here is the only place Launch Pad turns it back. */
+const fmtScore = (L, t) => L.points ? (36e5 - t).toLocaleString('en-US') : fmtTime(t);
 function showLeaders(g, state, rows, me) {
   const box = document.querySelector('.leaders[data-game="' + g.id + '"]'); if (!box) return;
-  const L = g.leaders, ol = box.querySelector('ol'), place = L.mapName || g.name;
+  const L = g.leaders, thing = L.points ? 'score' : 'time', ol = box.querySelector('ol'), place = L.mapName || g.name;
   box.querySelectorAll('.note,.go').forEach(n => n.remove());
   ol.replaceChildren();
   ol.setAttribute('aria-label', L.title + (L.mapName ? ' on ' + L.mapName : ''));
@@ -222,18 +229,18 @@ function showLeaders(g, state, rows, me) {
       ol.append(el('li', { class: mine ? 'me' : '' },
         el('span', { class: 'rk', text: r.board ? '\u2605' : String(i + 1) }),
         el('span', { class: 'nm' }, document.createTextNode(r.n), mine ? el('em', { text: 'You!' }) : null, r.board ? el('small', { text: [r.board.mapName, r.board.speed].filter(Boolean).join(' · ') }) : null),
-        el('span', { class: 'tm' }, document.createTextNode(fmtTime(r.t)), el('span', { class: 'sr', text: r.ctl === 'touch' ? ', touch' : ', keyboard' }))));
+        el('span', { class: 'tm' }, document.createTextNode(fmtScore(L, r.t)), el('span', { class: 'sr', text: (L.points ? ' points' : '') + (r.ctl === 'touch' ? ', touch' : ', keyboard') }))));
     });
     if (L.boards) {                                                       // the button goes to a time someone else holds, then to a map nobody has done
       const rival = rows.find(r => !me || r.id !== me.id), open = L.boards.find(b => !rows.some(r => r.board.mapId === b.mapId)), to = rival ? rival.board : open || rows[0].board, on = ' on ' + to.mapName;
-      map = to.mapId; btn = (rival ? 'Beat the leader' : open ? 'Set the first time' : 'Defend your lead') + on; btnLabel = btn + ' in ' + g.name;
+      map = to.mapId; btn = (rival ? 'Beat the leader' : open ? 'Set the first ' + thing : 'Defend your lead') + on; btnLabel = btn + ' in ' + g.name;
     } else if (me && rows[0].id === me.id) { btn = 'Defend your lead'; btnLabel = 'Defend your lead on ' + place + ' in ' + g.name; }
   } else {
     ol.hidden = true;
-    note = state === 'ok' ? 'No times' + (L.boards ? '' : ' on ' + place) + ' yet. Set the first one!'
+    note = state === 'ok' ? 'No ' + thing + 's' + (L.boards ? '' : ' on ' + place) + ' yet. Set the first one!'
       : state === 'locked' ? 'Play one round online on this device and the live ' + (L.boards ? 'leaders' : 'top 3') + ' show up here.'
       : 'The leaders couldn\'t load right now. The game still works!';
-    if (state === 'ok') { btn = 'Set the first time'; btnLabel = 'Set the first time on ' + place + ' in ' + g.name; }
+    if (state === 'ok') { btn = 'Set the first ' + thing; btnLabel = btn + ' on ' + place + ' in ' + g.name; }
     else if (state === 'locked') { btn = g.verb + ' ' + (L.boards ? L.boards[0].mapName : place); btnLabel = btn + ' in ' + g.name; }
   }
   if (!ol.hidden && !ol.children.length) ol.hidden = true;
@@ -397,12 +404,17 @@ function reveal() {
 const LP = { ready: false, games: [], device: null, error: null };   // read by the tests
 async function start() {
   $('ver').textContent = 'Launch Pad ' + LP_VERSION;
-  const device = LP.device = readDevice();
+  let device = LP.device = readDevice();
   showWelcome(device);
   let games = [];
   try { games = await loadGames(); }
   catch (e) { LP.error = String(e && e.message || e); console.warn('Launch Pad: could not load games.json', e); }
   LP.games = games;
+  const ids = games.map(g => g.saveId).filter(Boolean);
+  if (ids.length) {                                                       // someone may have played only the newer games
+    const greeted = device.cur; device = LP.device = readDevice(ids);
+    if (!greeted || device.pilots.length > 1) showWelcome(device);
+  }
   makeStars(applyPalette(games));
   if (games.length) {
     const list = $('gameList');

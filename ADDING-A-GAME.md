@@ -4,6 +4,8 @@ Adding a game takes **one entry in `games.json` and one picture**. You don't cha
 
 ## Steps
 
+A game made with `new_game.py` in [arcade-online](https://github.com/dirtMXflight/arcade-online) has its finished entry in its own README.
+
 1. **Put the game live first.** It needs its own repo under `dirtMXflight` with GitHub Pages turned on, so it plays at `https://dirtmxflight.github.io/<repo>/`.
 2. **Take the picture.** Capture one in-race screenshot of the game at 1280×720 (16:9) as a PNG. Name it after the game's id and save it as `img/src/<id>.png`, for example `img/src/turbo-kart.png`. See the checklist below.
 3. **Make the web pictures.** From the repo root, run:
@@ -49,7 +51,8 @@ Adding a game takes **one entry in `games.json` and one picture**. You don't cha
 | `colors` | no | Hex colors: `accent` for the card stripe, Play button and badge, `dark` for the card's top shade, `glow` for the soft light under the card. Launch Pad picks white or black button text, whichever is easier to read. The `accent` also joins the page-wide color mix (hero stripe, title, icon), so pick one that looks different from the other games. Run `tools/make_images.py` so the icon and preview pick it up too. |
 | `status` | yes | `live` shows Play now. `coming-soon` shows a teaser card with no button. |
 | `verb` | no | Used in buttons and the share message, like "Fly", "Ride" or "Drive". |
-| `leaders` | no | Leave it out if the game has no online board yet. `collections` are that map's keyboard and touch time collections on the Everyone board (the same names the game's adapter uses). Launch Pad shows the fastest 3 from both together. A game with many missions can give `boards` instead: a list of `mapId`, `mapName`, `speed` and `collections`, easiest speed first. Then the card shows the fastest player on each map, at the hardest speed anyone has finished. Operation Bot Nap does this: add 3 lines for each new mission. |
+| `saveId` | for template games | The game's id: its folder name without dashes, like `turbokart`. Lets Launch Pad say hi to someone who has only played that game. |
+| `leaders` | no | Leave it out if the game has no online board yet. `collections` are that map's keyboard and touch time collections on the Everyone board (the same names the game's adapter uses). Launch Pad shows the fastest 3 from both together. A game with many missions can give `boards` instead: a list of `mapId`, `mapName`, `speed` and `collections`, easiest speed first. Then the card shows the fastest player on each map, at the hardest speed anyone has finished. Operation Bot Nap does this: add 3 lines for each new mission. A game where the most points win adds `"score": "points"`. |
 
 **The "New game coming soon" card** shows on its own until there are three live games, then it goes away. You don't need to delete anything. To tease a specific game, add an entry with `"status": "coming-soon"`. That card takes the place of the generic one.
 
