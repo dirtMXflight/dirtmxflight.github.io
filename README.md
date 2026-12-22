@@ -33,7 +33,7 @@ Every page under `dirtmxflight.github.io` shares one browser storage. Launch Pad
 
 - **Welcome back:** if a game saved a pilot on this device, the page greets them by name and shows their boards.
 - **Top 3:** if a game saved a device sign-in, the page swaps it for a short-lived token, keeps the token in memory only, and reads the top 3 on the public Everyone board. It never writes storage or the database.
-- **No pilot yet:** the strips say "play one race online" and link to the game. The page never creates an account, so a visit costs no sign-ups and no quota beyond the reads.
+- **No pilot yet:** the strips say "play one round online" and link to the game. The page never creates an account, so a visit costs no sign-ups and no quota beyond the reads.
 
 No database rules or `online_core.js` changes were needed.
 

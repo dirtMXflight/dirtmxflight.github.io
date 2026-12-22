@@ -65,7 +65,7 @@ async function claimIn(page, gameUrl, words, timeColl, t, extra) {
 async function main() {
   const br = await chromium.launch({ executablePath: CHROME, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   await get(MOCK + '/__reset');
-  const SKY = BASE + '/sky-spangled/index.html', DD = BASE + '/dust-devil-mx/index.html';
+  const SKY = BASE + '/sky-spangled/index.html', DD = BASE + '/dust-devil-mx/index.html', NAP = BASE + '/operation-bot-nap/index.html';
   const skyT = { pen: 0, pl: 'racer' }, ddT = { pl: 'bike' };
 
   // other players' devices: their times fill the boards
@@ -79,11 +79,16 @@ async function main() {
         await d.page.evaluate(async t => { const s = await anonSession(), me = curPilot(); await fsCommit(s, [wCreate(P.time('everyone', 'dd_pine_regular_keys', me.id), { n: me.name, g: me.gid, t, pl: 'bike', d: today(), v: 10 })]); }, dd);
       } else seeded.push(await claimIn(d.page, DD, w, 'dd_pine_regular_keys', dd, ddT));
     }
+    if (sky && w[1] !== 'Taco') {   // the same pilot posts an Operation Bot Nap time from that game
+      await d.page.goto(NAP); await d.page.waitForTimeout(1200);
+      await d.page.evaluate(async ([c, t]) => { const s = await anonSession(), me = curPilot(); await fsCommit(s, [wCreate(P.time('everyone', c, me.id), { n: me.name, g: me.gid, t, d: today(), v: 1 })]); },
+        ['bn_m1_spy_' + (w[1] === 'Narwhal' ? 'touch' : 'keys'), sky - 10000]);
+    }
     await d.ctx.close();
   }
   const stats = JSON.parse(await get(MOCK + '/__stats'));
   group = 'Setup';
-  check('seed: 4 pilots claimed and 6 times posted through the real games', seeded.length === 4 && !stats.denied.length, stats.denied);
+  check('seed: 4 pilots claimed and 8 times posted through the real games', seeded.length === 4 && !stats.denied.length, stats.denied);
 
   /* ---------- 1. a new visitor (no pilot on this device) ---------- */
   group = 'No pilot on device';
@@ -93,15 +98,15 @@ async function main() {
     check('page loads with no errors', !log.errors.length, log.errors);
     check('no welcome panel', await page.isHidden('#welcome'));
     const cards = await page.$$eval('#gameList > li', ls => ls.map(l => l.id));
-    check('cards drawn from games.json, plus the coming-soon card', JSON.stringify(cards) === JSON.stringify(['game-sky-spangled', 'game-dust-devil-mx', 'game-coming-soon']), cards);
+    check('cards drawn from games.json, no coming-soon card with three games', JSON.stringify(cards) === JSON.stringify(['game-sky-spangled', 'game-dust-devil-mx', 'game-operation-bot-nap']), cards);
     const notes = await page.$$eval('.leaders .note', n => n.map(x => x.textContent));
-    check('leader strips ask to play a race first', notes.length === 2 && notes.every(t => /Play one race/.test(t)), notes);
+    check('leader strips ask to play a round first', notes.length === 3 && notes.every(t => /Play one round/.test(t)), notes);
     check('no sign-up: zero accounts:signUp calls', signUps(log) === 0, signUps(log));
     check('no calls to Firebase at all', !log.requests.some(r => /9150/.test(r.url)), log.requests.filter(r => /9150/.test(r.url)).map(r => r.url));
     check('localStorage still empty', Object.keys(await storage(page)).length === 0, await storage(page));
     check('nothing loaded from other sites', !offsite(log).length, offsite(log).map(r => r.url));
     const beat = await page.$$eval('.leaders a.go', as => as.map(a => a.getAttribute('href')));
-    check('"race this map" links open the game on that map', JSON.stringify(beat) === JSON.stringify(['/sky-spangled/?map=canyon', '/dust-devil-mx/?map=pine']), beat);
+    check('"race this map" links open the game on that map', JSON.stringify(beat) === JSON.stringify(['/sky-spangled/?map=canyon', '/dust-devil-mx/?map=pine', '/operation-bot-nap/?map=toystore']), beat);
     await revealAll(page); await page.screenshot({ path: OUT + '/desktop-no-pilot.png', fullPage: true });
     await ctx.close();
   }
@@ -114,7 +119,7 @@ async function main() {
     const before = await storage(page), n0 = log.requests.length;
     await page.goto(BASE + '/'); await ready(page);
     const lpLog = { requests: log.requests.slice(n0) };
-    const lp404 = (log.http4xx || []).filter(u => u.startsWith('404 ' + BASE + '/') && !/sky-spangled|dust-devil-mx/.test(u));
+    const lp404 = (log.http4xx || []).filter(u => u.startsWith('404 ' + BASE + '/') && !/sky-spangled|dust-devil-mx|operation-bot-nap/.test(u));
     check('page loads with no errors and no missing files', !log.errors.length && !lp404.length, log.errors.concat(lp404));
     check('greets the pilot by name', (await page.textContent('#welcomeTitle')).includes('Welcome back, ' + me.name), await page.textContent('#welcomeTitle'));
     const sky = await page.$$eval('#game-sky-spangled .leaders li', ls => ls.map(l => l.querySelector('.nm').textContent + ' ' + l.querySelector('.tm').textContent.split(',')[0]));
@@ -122,11 +127,13 @@ async function main() {
     check('own row marked "You!" and button says Defend your lead', (await page.$$('#game-sky-spangled li.me')).length === 1 && /Defend/.test(await page.textContent('#game-sky-spangled .leaders a.go')));
     const dd = await page.$$eval('#game-dust-devil-mx .leaders li .nm', ls => ls.map(l => l.textContent));
     check('Dust Devil top 3 from the shared Everyone board', JSON.stringify(dd) === JSON.stringify(['Frosty Walrus 12', 'Golden Falcon', 'Cosmic Taco']), dd);
+    const nap = await page.$$eval('#game-operation-bot-nap .leaders li .nm', ls => ls.map(l => l.textContent));
+    check('Bot Nap top agents, laptop and touch times merged', JSON.stringify(nap) === JSON.stringify(['Zippy Narwhal 7', 'Golden Falcon']), nap);
     check('only Cosmic Taco left out of Sky top 3 (4 times, 3 shown)', sky.length === 3);
     check('reused the saved sign-in: zero sign-ups', signUps(lpLog) === 0, signUps(lpLog));
     check('read only: no database writes', writes(lpLog) === 0, lpLog.requests.filter(r => /commit/.test(r.url)).map(r => r.url));
     check('localStorage byte-identical after the visit', JSON.stringify(await storage(page)) === JSON.stringify(before));
-    check('1 token refresh + 4 board reads, nothing else online', lpLog.requests.filter(r => /9150/.test(r.url)).length === 5, lpLog.requests.filter(r => /9150/.test(r.url)).map(r => r.url.replace(MOCK, '')));
+    check('1 token refresh + 6 board reads, nothing else online', lpLog.requests.filter(r => /9150/.test(r.url)).length === 7, lpLog.requests.filter(r => /9150/.test(r.url)).map(r => r.url.replace(MOCK, '')));
     await revealAll(page); await page.screenshot({ path: OUT + '/desktop-pilot.png', fullPage: true });
 
     // a special board joined in the game shows as a chip (board created by the moderator in the mock)
@@ -180,13 +187,13 @@ async function main() {
     await page.route('**/securetoken.googleapis.com/**', r => r.fulfill({ status: 400, contentType: 'application/json', body: '{"error":{"message":"INVALID_REFRESH_TOKEN"}}' }));
     await page.goto(BASE + '/'); await ready(page);
     const notes = await page.$$eval('.leaders .note', n => n.map(x => x.textContent));
-    check('refused sign-in: "play a race first", no sign-up, save untouched', notes.every(t => /Play one race/.test(t)) && !signUps(log)
+    check('refused sign-in: "play a race first", no sign-up, save untouched', notes.every(t => /Play one round/.test(t)) && !signUps(log)
       && (await storage(page))['skyspangled.online.v1'].includes('ref_gone'), notes);
     await page.unroute('**/securetoken.googleapis.com/**');
     await page.route('**/127.0.0.1:9150/**', r => r.abort());
     await page.reload(); await ready(page);
     const notes2 = await page.$$eval('.leaders .note', n => n.map(x => x.textContent));
-    check('network down: friendly "couldn\'t load", cards still work', notes2.every(t => /couldn't load/.test(t)) && (await page.$$('.go.play')).length === 2, notes2);
+    check('network down: friendly "couldn\'t load", cards still work', notes2.every(t => /couldn't load/.test(t)) && (await page.$$('.go.play')).length === 3, notes2);
     await ctx.close();
   }
 
@@ -325,7 +332,7 @@ async function main() {
     const heads = await page.$$eval('h1,h2,h3,h4', h => h.map(x => x.tagName));
     check('one h1, real heading order', heads.filter(h => h === 'H1').length === 1 && heads[0] !== 'H3', heads);
     const alts = await page.$$eval('.shot img', i => i.map(x => x.alt));
-    check('every game picture has alt text', alts.length === 2 && alts.every(a => a.length > 20), alts);
+    check('every game picture has alt text', alts.length === 3 && alts.every(a => a.length > 20), alts);
     await ctx.close();
   }
 
@@ -349,28 +356,28 @@ async function main() {
     fs.writeFileSync(OUT + '/weight.txt', list.join('\n') + '\nTOTAL ' + (total / 1024).toFixed(0) + ' KB, load ' + loadMs + ' ms, DCL ' + nav.dcl + ' ms, FCP ' + nav.fcp + ' ms (fast 4G)\n');
     check('first load under 400 KB on a phone (' + (total / 1024).toFixed(0) + ' KB, ' + sizes.size + ' files)', total < 400 * 1024, list);
     check('loads in under 2.5 s on fast 4G (load ' + loadMs + ' ms, first paint ' + nav.fcp + ' ms)', loadMs < 2500, nav);
-    check('pictures served as WebP where supported', [...sizes.keys()].some(u => /\.webp$/.test(u)) && ![...sizes.keys()].some(u => /img\/(sky|dust).*\.jpg$/.test(u)));
+    check('pictures served as WebP where supported', [...sizes.keys()].some(u => /\.webp$/.test(u)) && ![...sizes.keys()].some(u => /img\/(sky|dust|operation).*\.jpg$/.test(u)));
     check('no third-party requests, no errors', !offsite(log).length && !log.errors.length, offsite(log).map(r => r.url).concat(log.errors));
     await ctx.close();
   }
 
-  /* ---------- 11. adding a game is one entry (fake third game, then put it back) ---------- */
+  /* ---------- 11. adding a game is one entry (fake fourth game, then put it back) ---------- */
   group = 'Add a game';
   {
     const file = path.join(SITE, 'games.json'), orig = fs.readFileSync(file, 'utf8'), j = JSON.parse(orig);
     fs.copyFileSync(path.join(SITE, 'img/sky-spangled.jpg'), path.join(SITE, 'img/test-kart.jpg'));
-    j.games.push({ id: 'test-kart', name: 'Test Kart', tagline: 'A fake third game for the test.', link: '/test-kart/', picture: 'img/test-kart.jpg',
+    j.games.push({ id: 'test-kart', name: 'Test Kart', tagline: 'A fake fourth game for the test.', link: '/test-kart/', picture: 'img/test-kart.jpg',
       pictureAlt: 'A test picture of a go-kart race for checking the card layout.', colors: { accent: '#3a78e0', dark: '#10243f', glow: '#f2c230' }, status: 'live', verb: 'Drive' });
     try {
       fs.writeFileSync(file, JSON.stringify(j, null, 2));
       const { ctx, page, log } = await device(br);
       await page.goto(BASE + '/'); await ready(page);
       const cards = await page.$$eval('#gameList > li', ls => ls.map(l => l.id));
-      check('third game drawn from games.json alone, coming-soon card gone', JSON.stringify(cards) === JSON.stringify(['game-sky-spangled', 'game-dust-devil-mx', 'game-test-kart']), cards);
+      check('fourth game drawn from games.json alone', JSON.stringify(cards) === JSON.stringify(['game-sky-spangled', 'game-dust-devil-mx', 'game-operation-bot-nap', 'game-test-kart']), cards);
       check('its Play button, picture and colors work', (await page.getAttribute('#game-test-kart .go.play', 'href')) === '/test-kart/'
         && (await page.$eval('#game-test-kart img', i => i.complete && i.naturalWidth > 0))
         && (await page.$eval('#game-test-kart', e => e.style.getPropertyValue('--g-accent'))) === '#3a78e0');
-      check('share message names all three games', /Drive Test Kart/i.test(await page.evaluate('shareText(LP.device, LP.games)')));
+      check('share message names the new game', /Drive Test Kart/i.test(await page.evaluate('shareText(LP.device, LP.games)')));
       check('no errors', !log.errors.length, log.errors);
       await revealAll(page); await page.screenshot({ path: OUT + '/desktop-three-games.png', fullPage: true });
       await ctx.close();
