@@ -1,5 +1,5 @@
 /* ======================================================================
-   Launch Pad (v2): the dirtMXflight game picker.
+   Launch Pad: the dirtMXflight game picker.
    ----------------------------------------------------------------------
    - Draws one card per game from games.json (adding a game = one entry
      there plus one picture; see ADDING-A-GAME.md).
@@ -20,7 +20,7 @@
    ====================================================================== */
 'use strict';
 
-const LP_VERSION = 'v2';
+const LP_VERSION = 'v4';   // keep in step with #ver in index.html and the top of CHANGELOG.md (tested)
 const SITE_URL = 'https://dirtmxflight.github.io/';
 const PUBLIC_BOARD = 'everyone';
 const $ = id => document.getElementById(id);

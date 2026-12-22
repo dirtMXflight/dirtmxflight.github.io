@@ -243,6 +243,10 @@ async function main() {
     check('all Open Graph and Twitter card tags present', need.every(k => meta[k]), need.filter(k => !meta[k]));
     check('og:image is an absolute https link on the site', /^https:\/\/dirtmxflight\.github\.io\/img\/preview\.jpg$/.test(meta['og:image']) && meta['twitter:image'] === meta['og:image']);
     check('twitter:card is summary_large_image', meta['twitter:card'] === 'summary_large_image');
+    const top = (fs.readFileSync(path.join(__dirname, '..', 'CHANGELOG.md'), 'utf8').match(/^## (v\d+)/m) || [])[1], js = fs.readFileSync(path.join(SITE, 'launchpad.js'), 'utf8');
+    check('the version matches in the changelog, the page and the script', js.includes("LP_VERSION = '" + top + "'") && html.includes('>Launch Pad ' + top + '<'), top);
+    const names = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'games.json'), 'utf8')).games.map(g => g.name), priv = html.match(/<p id="privacy">([^<]*)</)[1];
+    check('the privacy note names no single game, and every game is in the page itself', !names.some(n => priv.includes(n)) && names.every(n => html.includes('<h3>' + n + '</h3>')), priv);
     check('title <= 60 chars, description <= 160 chars', meta['og:title'].length <= 60 && meta['og:description'].length <= 160);
     const { ctx, page } = await device(br);
     await page.goto(BASE + '/img/preview.jpg');

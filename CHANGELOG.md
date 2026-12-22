@@ -1,5 +1,9 @@
 # Launch Pad changelog
 
+## v4 (Dec 22, 2026)
+- The privacy note now covers every game, not just the first two, and says where the leaderboards are kept.
+- The version at the bottom of the page is right again.
+
 ## v3 (Dec 22, 2026)
 - A third game! Be a spy in Operation Bot Nap and zap runaway bots to sleep.
 - Top agents: see who saves the Toy Store fastest.

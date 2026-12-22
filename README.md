@@ -29,7 +29,7 @@ The games stay in their own repos and addresses:
 
 ## How it uses the games' online data (read only)
 
-Every page under `dirtmxflight.github.io` shares one browser storage. Launch Pad reads the games' saves (`skyspangled.online.v1`, `dustdevilmx.online.v1`, and `skyspangled.v1` / `dustdevilmx.v1` for the last pilot played). It checks them as untrusted input, the same way the games check each other's saves.
+Every page under `dirtmxflight.github.io` shares one browser storage. Launch Pad reads the games' saves (the `ONLINE_SAVES` list in `launchpad.js`, and `GAME_SAVES` for the last pilot played). It checks them as untrusted input, the same way the games check each other's saves.
 
 - **Welcome back:** if a game saved a pilot on this device, the page greets them by name and shows their boards.
 - **Top 3:** if a game saved a device sign-in, the page swaps it for a short-lived token, keeps the token in memory only, and reads the top 3 on the public Everyone board. It never writes storage or the database.
@@ -45,4 +45,4 @@ No database rules or `online_core.js` changes were needed.
 
 ## Privacy
 
-Launch Pad stores nothing, uses no cookies or tracking, and loads nothing from other websites. The leaderboards show only made-up pilot names and times.
+Launch Pad stores nothing and uses no cookies or tracking. The only outside service it contacts is Google Firebase, which holds the leaderboards. They show only made-up player names and times.
