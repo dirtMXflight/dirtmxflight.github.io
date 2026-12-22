@@ -28,8 +28,8 @@ const $ = id => document.getElementById(id);
 /* ---------- the games' saved data on this address (read only) ----------
    Online saves hold the device sign-in and the pilots; game saves hold which
    pilot was playing last ("cur"). Launch Pad only ever calls getItem. */
-const ONLINE_SAVES = ['skyspangled.online.v1', 'dustdevilmx.online.v1'];
-const GAME_SAVES = ['skyspangled.v1', 'dustdevilmx.v1'];
+const ONLINE_SAVES = ['skyspangled.online.v1', 'dustdevilmx.online.v1', 'operationbotnap.online.v1'];
+const GAME_SAVES = ['skyspangled.v1', 'dustdevilmx.v1', 'operationbotnap.v0'];
 
 /* Pilot names are built only from these word lists. Copied exactly from
    online_core.js 1.1 (github.com/dirtMXflight/arcade-online); here they are
@@ -223,7 +223,7 @@ function showLeaders(g, state, rows, me) {
   } else {
     ol.hidden = true;
     note = state === 'ok' ? 'No times on ' + place + ' yet. Set the first one!'
-      : state === 'locked' ? 'Play one race online on this device and the live top 3 show up here.'
+      : state === 'locked' ? 'Play one round online on this device and the live top 3 show up here.'
       : 'The leaders couldn\'t load right now. The game still works!';
     if (state === 'ok') { btn = 'Set the first time'; btnLabel = 'Set the first time on ' + place + ' in ' + g.name; }
     else if (state === 'locked') { btn = g.verb + ' ' + place; btnLabel = g.verb + ' ' + place + ' in ' + g.name; }

@@ -1,5 +1,9 @@
 # Launch Pad changelog
 
+## v3 (Dec 22, 2026)
+- A third game! Be a spy in Operation Bot Nap and zap runaway bots to sleep.
+- Top agents: see who saves the Toy Store fastest.
+
 ## v2 (Dec 21, 2026)
 - New look! Launch Pad is now a dark arcade where every game brings its own colors.
 - The rainbow stripe, title and app icon mix the colors of all the games. Add a game and its color joins the mix.
