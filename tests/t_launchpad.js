@@ -83,12 +83,13 @@ async function main() {
       await d.page.goto(NAP); await d.page.waitForTimeout(1200);
       await d.page.evaluate(async ([c, t]) => { const s = await anonSession(), me = curPilot(); await fsCommit(s, [wCreate(P.time('everyone', c, me.id), { n: me.name, g: me.gid, t, d: today(), v: 1 })]); },
         ['bn_m1_spy_' + (w[1] === 'Narwhal' ? 'touch' : 'keys'), sky - 10000]);
+      if (w[1] === 'Falcon') await d.page.evaluate(async () => { const s = await anonSession(), me = curPilot(); for (const [c, t] of [['bn_m2_spy_keys', 70000], ['bn_m2_soldier_keys', 90000], ['bn_m4_spy_touch', 80000]]) await fsCommit(s, [wCreate(P.time('everyone', c, me.id), { n: me.name, g: me.gid, t, d: today(), v: 3 })]); });
     }
     await d.ctx.close();
   }
   const stats = JSON.parse(await get(MOCK + '/__stats'));
   group = 'Setup';
-  check('seed: 4 pilots claimed and 8 times posted through the real games', seeded.length === 4 && !stats.denied.length, stats.denied);
+  check('seed: 4 pilots claimed and 11 times posted through the real games', seeded.length === 4 && !stats.denied.length, stats.denied);
 
   /* ---------- 1. a new visitor (no pilot on this device) ---------- */
   group = 'No pilot on device';
@@ -127,13 +128,15 @@ async function main() {
     check('own row marked "You!" and button says Defend your lead', (await page.$$('#game-sky-spangled li.me')).length === 1 && /Defend/.test(await page.textContent('#game-sky-spangled .leaders a.go')));
     const dd = await page.$$eval('#game-dust-devil-mx .leaders li .nm', ls => ls.map(l => l.textContent));
     check('Dust Devil top 3 from the shared Everyone board', JSON.stringify(dd) === JSON.stringify(['Frosty Walrus 12', 'Golden Falcon', 'Cosmic Taco']), dd);
-    const nap = await page.$$eval('#game-operation-bot-nap .leaders li .nm', ls => ls.map(l => l.textContent));
-    check('Bot Nap top agents, laptop and touch times merged', JSON.stringify(nap) === JSON.stringify(['Zippy Narwhal 7', 'Golden Falcon']), nap);
+    const nap = await page.$$eval('#game-operation-bot-nap .leaders li', ls => ls.map(l => l.querySelector('.nm').firstChild.textContent + ' | ' + l.querySelector('small').textContent + ' | ' + l.querySelector('.tm').firstChild.textContent));
+    check('Bot Nap: the fastest agent on each mission with a time, named, at the hardest difficulty done', JSON.stringify(nap) === JSON.stringify(['Zippy Narwhal 7 | Toy Store · Spy | 0:48.8', 'Golden Falcon | Ice Cream Shop · Soldier | 1:30.0', 'Golden Falcon | Fire Station · Spy | 1:20.0']), nap);
+    const napGo = await page.$eval('#game-operation-bot-nap .leaders a.go', a => [a.textContent, a.getAttribute('href')]);
+    check('Bot Nap: Beat the leader names its mission and opens it', napGo[0] === 'Beat the leader on Toy Store' && napGo[1] === '/operation-bot-nap/?map=toystore', napGo);
     check('only Cosmic Taco left out of Sky top 3 (4 times, 3 shown)', sky.length === 3);
     check('reused the saved sign-in: zero sign-ups', signUps(lpLog) === 0, signUps(lpLog));
     check('read only: no database writes', writes(lpLog) === 0, lpLog.requests.filter(r => /commit/.test(r.url)).map(r => r.url));
     check('localStorage byte-identical after the visit', JSON.stringify(await storage(page)) === JSON.stringify(before));
-    check('1 token refresh + 6 board reads, nothing else online', lpLog.requests.filter(r => /9150/.test(r.url)).length === 7, lpLog.requests.filter(r => /9150/.test(r.url)).map(r => r.url.replace(MOCK, '')));
+    check('1 token refresh + 28 small board reads (4 for the race games, 24 for the missions), nothing else online', lpLog.requests.filter(r => /9150/.test(r.url)).length === 29, lpLog.requests.filter(r => /9150/.test(r.url)).map(r => r.url.replace(MOCK, '')));
     await revealAll(page); await page.screenshot({ path: OUT + '/desktop-pilot.png', fullPage: true });
 
     // a special board joined in the game shows as a chip (board created by the moderator in the mock)

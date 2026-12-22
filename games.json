@@ -52,10 +52,20 @@
       "verb": "Play",
       "leaders": {
         "title": "Top agents",
-        "mapId": "toystore",
-        "mapName": "Toy Store",
-        "speed": "Spy",
-        "collections": ["bn_m1_spy_keys", "bn_m1_spy_touch"]
+        "boards": [
+          { "mapId": "toystore", "mapName": "Toy Store", "speed": "Spy", "collections": ["bn_m1_spy_keys", "bn_m1_spy_touch"] },
+          { "mapId": "toystore", "mapName": "Toy Store", "speed": "Soldier", "collections": ["bn_m1_soldier_keys", "bn_m1_soldier_touch"] },
+          { "mapId": "toystore", "mapName": "Toy Store", "speed": "Special Forces", "collections": ["bn_m1_special_keys", "bn_m1_special_touch"] },
+          { "mapId": "icecream", "mapName": "Ice Cream Shop", "speed": "Spy", "collections": ["bn_m2_spy_keys", "bn_m2_spy_touch"] },
+          { "mapId": "icecream", "mapName": "Ice Cream Shop", "speed": "Soldier", "collections": ["bn_m2_soldier_keys", "bn_m2_soldier_touch"] },
+          { "mapId": "icecream", "mapName": "Ice Cream Shop", "speed": "Special Forces", "collections": ["bn_m2_special_keys", "bn_m2_special_touch"] },
+          { "mapId": "bikeshop", "mapName": "Bike Shop", "speed": "Spy", "collections": ["bn_m3_spy_keys", "bn_m3_spy_touch"] },
+          { "mapId": "bikeshop", "mapName": "Bike Shop", "speed": "Soldier", "collections": ["bn_m3_soldier_keys", "bn_m3_soldier_touch"] },
+          { "mapId": "bikeshop", "mapName": "Bike Shop", "speed": "Special Forces", "collections": ["bn_m3_special_keys", "bn_m3_special_touch"] },
+          { "mapId": "firestation", "mapName": "Fire Station", "speed": "Spy", "collections": ["bn_m4_spy_keys", "bn_m4_spy_touch"] },
+          { "mapId": "firestation", "mapName": "Fire Station", "speed": "Soldier", "collections": ["bn_m4_soldier_keys", "bn_m4_soldier_touch"] },
+          { "mapId": "firestation", "mapName": "Fire Station", "speed": "Special Forces", "collections": ["bn_m4_special_keys", "bn_m4_special_touch"] }
+        ]
       }
     }
   ]

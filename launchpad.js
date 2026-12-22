@@ -110,8 +110,11 @@ function cleanGame(g) {
   const c = g.colors && typeof g.colors === 'object' ? g.colors : {};
   for (const k of ['accent', 'dark', 'glow']) if (typeof c[k] === 'string' && HEX.test(c[k])) out.colors[k] = c[k];
   const L = g.leaders;
-  if (L && typeof L === 'object' && Array.isArray(L.collections)) {
-    const colls = L.collections.filter(x => typeof x === 'string' && /^[a-z0-9_]{1,60}$/.test(x)).slice(0, 4);
+  if (L && typeof L === 'object' && Array.isArray(L.boards)) {            // one leader for each map, from any speed
+    const boards = L.boards.slice(0, 36).map(b => b && typeof b === 'object' && MAP_ID.test(b.mapId) && Array.isArray(b.collections) ? { mapId: b.mapId, mapName: str(b.mapName, 40) || '', speed: str(b.speed, 20) || '', collections: cleanColls(b.collections) } : null).filter(b => b && b.collections.length);
+    if (boards.length) out.leaders = { title: str(L.title, 30) || 'Top pilots', mapId: boards[0].mapId, mapName: '', speed: '', collections: [], boards };
+  } else if (L && typeof L === 'object' && Array.isArray(L.collections)) {
+    const colls = cleanColls(L.collections);
     if (colls.length) out.leaders = {
       title: str(L.title, 30) || 'Top pilots', mapId: typeof L.mapId === 'string' && /^[a-z0-9-]{1,30}$/.test(L.mapId) ? L.mapId : '',
       mapName: str(L.mapName, 40) || '', speed: str(L.speed, 20) || '', collections: colls
@@ -119,6 +122,8 @@ function cleanGame(g) {
   }
   return out;
 }
+const MAP_ID = /^[a-z0-9-]{1,30}$/;
+const cleanColls = l => l.filter(x => typeof x === 'string' && /^[a-z0-9_]{1,60}$/.test(x)).slice(0, 4);
 async function loadGames() {
   const r = await fetch('games.json', { cache: 'no-cache' });
   if (!r.ok) throw new Error('games.json ' + r.status);
@@ -165,7 +170,7 @@ function icon(name) {
 }
 
 /* ---------- cards ---------- */
-const beatLink = g => g.link + (g.leaders && g.leaders.mapId ? '?map=' + encodeURIComponent(g.leaders.mapId) : '');
+const beatLink = (g, map = g.leaders && g.leaders.mapId) => g.link + (map ? '?map=' + encodeURIComponent(map) : '');
 function gameCard(g) {
   const style = {};
   if (g.colors.accent) { style['--g-accent'] = g.colors.accent; style['--btn-text'] = textOn(g.colors.accent); }
@@ -196,7 +201,7 @@ function soonCard() {
 
 /* ---------- top pilots strip ---------- */
 function leaderBox(g) {
-  const L = g.leaders, where = [L.mapName, L.speed].filter(Boolean).join(' · ');
+  const L = g.leaders, where = L.boards ? 'Fastest on each map' : [L.mapName, L.speed].filter(Boolean).join(' · ');
   const box = el('div', { class: 'leaders', 'aria-live': 'polite', 'aria-busy': 'true' },
     el('h4', null, document.createTextNode(L.title), where ? el('small', { text: 'Everyone board · ' + where }) : null),
     el('ol', { 'aria-label': L.title + ' loading' }, el('li', { class: 'skel' }), el('li', { class: 'skel' }), el('li', { class: 'skel' })));
@@ -210,28 +215,31 @@ function showLeaders(g, state, rows, me) {
   box.querySelectorAll('.note,.go').forEach(n => n.remove());
   ol.replaceChildren();
   ol.setAttribute('aria-label', L.title + (L.mapName ? ' on ' + L.mapName : ''));
-  let note = '', btn = 'Beat the leader', btnLabel = 'Beat the leader on ' + place + ' in ' + g.name;
+  let note = '', map = L.mapId, btn = 'Beat the leader', btnLabel = 'Beat the leader on ' + place + ' in ' + g.name;
   if (state === 'ok' && rows.length) {
     rows.forEach((r, i) => {
       const mine = me && r.id === me.id;
       ol.append(el('li', { class: mine ? 'me' : '' },
-        el('span', { class: 'rk', text: String(i + 1) }),
-        el('span', { class: 'nm' }, document.createTextNode(r.n), mine ? el('em', { text: 'You!' }) : null),
+        el('span', { class: 'rk', text: r.board ? '\u2605' : String(i + 1) }),
+        el('span', { class: 'nm' }, document.createTextNode(r.n), mine ? el('em', { text: 'You!' }) : null, r.board ? el('small', { text: [r.board.mapName, r.board.speed].filter(Boolean).join(' · ') }) : null),
         el('span', { class: 'tm' }, document.createTextNode(fmtTime(r.t)), el('span', { class: 'sr', text: r.ctl === 'touch' ? ', touch' : ', keyboard' }))));
     });
-    if (me && rows[0].id === me.id) { btn = 'Defend your lead'; btnLabel = 'Defend your lead on ' + place + ' in ' + g.name; }
+    if (L.boards) {                                                       // the button goes to a time someone else holds, then to a map nobody has done
+      const rival = rows.find(r => !me || r.id !== me.id), open = L.boards.find(b => !rows.some(r => r.board.mapId === b.mapId)), to = rival ? rival.board : open || rows[0].board, on = ' on ' + to.mapName;
+      map = to.mapId; btn = (rival ? 'Beat the leader' : open ? 'Set the first time' : 'Defend your lead') + on; btnLabel = btn + ' in ' + g.name;
+    } else if (me && rows[0].id === me.id) { btn = 'Defend your lead'; btnLabel = 'Defend your lead on ' + place + ' in ' + g.name; }
   } else {
     ol.hidden = true;
-    note = state === 'ok' ? 'No times on ' + place + ' yet. Set the first one!'
-      : state === 'locked' ? 'Play one round online on this device and the live top 3 show up here.'
+    note = state === 'ok' ? 'No times' + (L.boards ? '' : ' on ' + place) + ' yet. Set the first one!'
+      : state === 'locked' ? 'Play one round online on this device and the live ' + (L.boards ? 'leaders' : 'top 3') + ' show up here.'
       : 'The leaders couldn\'t load right now. The game still works!';
     if (state === 'ok') { btn = 'Set the first time'; btnLabel = 'Set the first time on ' + place + ' in ' + g.name; }
-    else if (state === 'locked') { btn = g.verb + ' ' + place; btnLabel = g.verb + ' ' + place + ' in ' + g.name; }
+    else if (state === 'locked') { btn = g.verb + ' ' + (L.boards ? L.boards[0].mapName : place); btnLabel = btn + ' in ' + g.name; }
   }
   if (!ol.hidden && !ol.children.length) ol.hidden = true;
   if (state === 'ok' && rows.length) ol.hidden = false;
   if (note) box.append(el('p', { class: 'note', text: note }));
-  box.append(el('a', { class: 'go ghost', href: beatLink(g), 'aria-label': btnLabel }, icon('flag'), document.createTextNode(btn)));
+  box.append(el('a', { class: 'go ghost', href: beatLink(g, map), 'aria-label': btnLabel }, icon('flag'), document.createTextNode(btn)));
   box.setAttribute('aria-busy', 'false');
 }
 
@@ -272,6 +280,15 @@ async function topTimes(token, coll, limit) {
   }
   return out;
 }
+/* The fastest player on each map. A map's hardest speed that has a time wins (games.json lists them easiest first). */
+async function mapLeaders(token, boards) {
+  const tops = await Promise.all(boards.map(async board => {
+    const lists = await Promise.all(board.collections.map(c => topTimes(token, c, 1)));
+    const r = lists.flat().sort((a, b) => a.t - b.t)[0]; return r ? Object.assign(r, { board }) : null;
+  }));
+  const byMap = new Map(); for (const r of tops) if (r) byMap.set(r.board.mapId, r);
+  return [...byMap.values()].slice(-6);                                   // the newest six maps, so the card stays a sensible size
+}
 async function loadLeaders(games, device) {
   const withBoards = games.filter(g => g.status === 'live' && g.leaders);
   if (!withBoards.length) return;
@@ -285,6 +302,7 @@ async function loadLeaders(games, device) {
   }
   await Promise.all(withBoards.map(async g => {
     try {
+      if (g.leaders.boards) { showLeaders(g, 'ok', await mapLeaders(token, g.leaders.boards), device.cur); return; }
       const lists = await Promise.all(g.leaders.collections.map(c => topTimes(token, c, 3)));
       // keys and touch are separate boards in the games; here the strip shows the fastest of either, one row per pilot
       const best = new Map();
