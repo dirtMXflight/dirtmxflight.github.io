@@ -38,6 +38,25 @@
         "speed": "Regular",
         "collections": ["dd_pine_regular_keys", "dd_pine_regular_touch"]
       }
+    },
+    {
+      "id": "operation-bot-nap",
+      "name": "Operation Bot Nap",
+      "tagline": "Be a spy. Sneak through the town's shops at night and zap runaway bots to sleep in a laser-tag adventure.",
+      "link": "/operation-bot-nap/",
+      "picture": "img/operation-bot-nap.jpg",
+      "pictureWebp": "img/operation-bot-nap.webp",
+      "pictureAlt": "A round green robot with a grumpy screen face gets zapped by a chunky toy flashlight in an ice cream shop with a giant cone.",
+      "colors": { "accent": "#2fc7a0", "dark": "#141d47", "glow": "#ffc15e" },
+      "status": "live",
+      "verb": "Play",
+      "leaders": {
+        "title": "Top agents",
+        "mapId": "toystore",
+        "mapName": "Toy Store",
+        "speed": "Spy",
+        "collections": ["bn_m1_spy_keys", "bn_m1_spy_touch"]
+      }
     }
   ]
 }
