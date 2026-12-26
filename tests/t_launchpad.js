@@ -136,7 +136,7 @@ async function main() {
     check('reused the saved sign-in: zero sign-ups', signUps(lpLog) === 0, signUps(lpLog));
     check('read only: no database writes', writes(lpLog) === 0, lpLog.requests.filter(r => /commit/.test(r.url)).map(r => r.url));
     check('localStorage byte-identical after the visit', JSON.stringify(await storage(page)) === JSON.stringify(before));
-    check('1 token refresh + 28 small board reads (4 for the race games, 24 for the missions), nothing else online', lpLog.requests.filter(r => /9150/.test(r.url)).length === 29, lpLog.requests.filter(r => /9150/.test(r.url)).map(r => r.url.replace(MOCK, '')));
+    check('1 token refresh + 34 small board reads (4 for the race games, 30 for the missions), nothing else online', lpLog.requests.filter(r => /9150/.test(r.url)).length === 35, lpLog.requests.filter(r => /9150/.test(r.url)).map(r => r.url.replace(MOCK, '')));
     await revealAll(page); await page.screenshot({ path: OUT + '/desktop-pilot.png', fullPage: true });
 
     // a special board joined in the game shows as a chip (board created by the moderator in the mock)
