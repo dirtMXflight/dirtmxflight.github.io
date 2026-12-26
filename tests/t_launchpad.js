@@ -83,7 +83,7 @@ async function main() {
       await d.page.goto(NAP); await d.page.waitForTimeout(1200);
       await d.page.evaluate(async ([c, t]) => { const s = await anonSession(), me = curPilot(); await fsCommit(s, [wCreate(P.time('everyone', c, me.id), { n: me.name, g: me.gid, t, d: today(), v: 1 })]); },
         ['bn_m1_spy_' + (w[1] === 'Narwhal' ? 'touch' : 'keys'), sky - 10000]);
-      if (w[1] === 'Falcon') await d.page.evaluate(async () => { const s = await anonSession(), me = curPilot(); for (const [c, t] of [['bn_m2_spy_keys', 70000], ['bn_m2_soldier_keys', 90000], ['bn_m4_spy_touch', 80000]]) await fsCommit(s, [wCreate(P.time('everyone', c, me.id), { n: me.name, g: me.gid, t, d: today(), v: 3 })]); });
+      if (w[1] === 'Falcon') await d.page.evaluate(async () => { const s = await anonSession(), me = curPilot(); for (const [c, t] of [['bn_m2_spy_keys', 70000], ['bn_m2_soldier_keys', 90000], ['bn_m4_spy_touch', 80000], ['bn_m5_special_keys', 95000]]) await fsCommit(s, [wCreate(P.time('everyone', c, me.id), { n: me.name, g: me.gid, t, d: today(), v: 3 })]); });
     }
     await d.ctx.close();
   }
@@ -129,7 +129,7 @@ async function main() {
     const dd = await page.$$eval('#game-dust-devil-mx .leaders li .nm', ls => ls.map(l => l.textContent));
     check('Dust Devil top 3 from the shared Everyone board', JSON.stringify(dd) === JSON.stringify(['Frosty Walrus 12', 'Golden Falcon', 'Cosmic Taco']), dd);
     const nap = await page.$$eval('#game-operation-bot-nap .leaders li', ls => ls.map(l => l.querySelector('.nm').firstChild.textContent + ' | ' + l.querySelector('small').textContent + ' | ' + l.querySelector('.tm').firstChild.textContent));
-    check('Bot Nap: the fastest agent on each mission with a time, named, at the hardest difficulty done', JSON.stringify(nap) === JSON.stringify(['Zippy Narwhal 7 | Toy Store · Spy | 0:48.8', 'Golden Falcon | Ice Cream Shop · Soldier | 1:30.0', 'Golden Falcon | Fire Station · Spy | 1:20.0']), nap);
+    check('Bot Nap: the fastest agent on each mission with a time, named, at the hardest difficulty done', JSON.stringify(nap) === JSON.stringify(['Zippy Narwhal 7 | Toy Store · Spy | 0:48.8', 'Golden Falcon | Ice Cream Shop · Soldier | 1:30.0', 'Golden Falcon | Fire Station · Spy | 1:20.0', 'Golden Falcon | Library · Special Forces | 1:35.0']), nap);
     const napGo = await page.$eval('#game-operation-bot-nap .leaders a.go', a => [a.textContent, a.getAttribute('href')]);
     check('Bot Nap: Beat the leader names its mission and opens it', napGo[0] === 'Beat the leader on Toy Store' && napGo[1] === '/operation-bot-nap/?map=toystore', napGo);
     check('only Cosmic Taco left out of Sky top 3 (4 times, 3 shown)', sky.length === 3);

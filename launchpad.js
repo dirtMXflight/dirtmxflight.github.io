@@ -20,7 +20,7 @@
    ====================================================================== */
 'use strict';
 
-const LP_VERSION = 'v5';   // keep in step with #ver in index.html and the top of CHANGELOG.md (tested)
+const LP_VERSION = 'v6';   // keep in step with #ver in index.html and the top of CHANGELOG.md (tested)
 const SITE_URL = 'https://dirtmxflight.github.io/';
 const PUBLIC_BOARD = 'everyone';
 const $ = id => document.getElementById(id);

@@ -64,7 +64,10 @@
           { "mapId": "bikeshop", "mapName": "Bike Shop", "speed": "Special Forces", "collections": ["bn_m3_special_keys", "bn_m3_special_touch"] },
           { "mapId": "firestation", "mapName": "Fire Station", "speed": "Spy", "collections": ["bn_m4_spy_keys", "bn_m4_spy_touch"] },
           { "mapId": "firestation", "mapName": "Fire Station", "speed": "Soldier", "collections": ["bn_m4_soldier_keys", "bn_m4_soldier_touch"] },
-          { "mapId": "firestation", "mapName": "Fire Station", "speed": "Special Forces", "collections": ["bn_m4_special_keys", "bn_m4_special_touch"] }
+          { "mapId": "firestation", "mapName": "Fire Station", "speed": "Special Forces", "collections": ["bn_m4_special_keys", "bn_m4_special_touch"] },
+          { "mapId": "library", "mapName": "Library", "speed": "Spy", "collections": ["bn_m5_spy_keys", "bn_m5_spy_touch"] },
+          { "mapId": "library", "mapName": "Library", "speed": "Soldier", "collections": ["bn_m5_soldier_keys", "bn_m5_soldier_touch"] },
+          { "mapId": "library", "mapName": "Library", "speed": "Special Forces", "collections": ["bn_m5_special_keys", "bn_m5_special_touch"] }
         ]
       }
     }

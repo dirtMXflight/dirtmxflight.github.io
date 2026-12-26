@@ -1,5 +1,8 @@
 # Launch Pad changelog
 
+## v6 (Dec 26, 2026)
+- Top agents now has the new Operation Bot Nap mission, Save the Library.
+
 ## v5 (Dec 2026)
 - Ready for new kinds of games: the leader lists can show points as well as times.
 
